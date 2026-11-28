@@ -1,94 +1,95 @@
-# SCE 422e — AES Image Lab
+# AES Image Lab
 
-A browser-based Angular application for the SCE 422e AES Encryption and Decryption course project. It encrypts the **original bytes** of an image using AES-256 in ECB, CBC, or CTR mode, exports a portable `.aes` package, and verifies decryption with SHA-256.
+Course project for **SCE 422e — AES Encryption and Decryption**.
+A web application that encrypts and decrypts images with **AES-256** in three modes — **ECB, CBC and CTR** — entirely in the browser. Nothing is uploaded to a server.
 
-## 1. Requirements
+## What it does
 
-- Node.js 20.19+, 22.12+, or 24.x (Node 24 is suitable for the project).
-- npm.
-- A current browser with the Web Crypto API (`crypto.getRandomValues` and `crypto.subtle`).
+- Encrypts the raw RGB pixels of an image with a fresh random 256-bit key.
+- Shows the ciphertext as a picture, so the difference between modes is visible (ECB leaks the outline, CBC and CTR do not).
+- Shows and lets you set the IV (CBC) or initial counter (CTR).
+- Never stores the raw key: it is encrypted with your passphrase (PBKDF2 + AES-256-GCM).
+- Produces one portable `.aes` file, authenticated with HMAC-SHA256.
+- The `.aes` file can be decrypted **outside this app** with the included Python script.
 
-## 2. Run locally
+## Run it
+
+Requires Node.js 20.19+, 22.12+ or 24.
 
 ```bash
 npm install
-npm start
+npm start        # http://localhost:4200
+npm test         # crypto unit tests + app → Python interoperability tests
+npm run build    # production build in dist/aes-image-lab/browser
 ```
 
-Open `http://localhost:4200` if it does not open automatically. Build a production bundle with:
+The interoperability tests need Python with `pip install cryptography pillow`; they are skipped when Python is not available.
 
-```bash
-npm run build
-```
-
-## 3. Quick demonstration
-
-1. Open **Image Lab** and choose a JPG, PNG, WEBP, or other browser-supported image (up to 25 MB).
-2. Select ECB, CBC, or CTR.
-3. A 256-bit key is generated when the app starts. Use **Generate new** to create another key.
-4. Save the key with **Save key file**. Keep it separate from the encrypted package.
-5. Click **Encrypt image**. The page shows the original and a visualization derived from the ciphertext bytes.
-6. Download the `.aes` package. It contains the selected mode, IV (when applicable), ciphertext, original filename/type/size, and original SHA-256 digest. It does **not** contain the key.
-7. Click **Decrypt & verify** to test the package using the generated key, or use the Decrypt section later with the `.aes` file and saved key.
-8. A successful result means that the SHA-256 digest and byte length of the recovered file match the original. Download the recovered image.
-9. Repeat the procedure for all three modes and for both images supplied by the instructor. Capture screenshots for the report.
-
-## 4. Implementation details
-
-- **Angular 21 / TypeScript:** application shell, user interface, file selection, previews, downloads, and activity log.
-- **CryptoJS 4.2.0:** AES block-cipher implementation. Its documented modes include ECB, CBC, and CTR.
-- **Browser Web Crypto API:** secure random key/IV generation and SHA-256 integrity comparison.
-- **File API / Blob / Canvas:** read image bytes, package ciphertext, download files, and render a separate ciphertext visualization.
-
-### Key and IV
-
-The application creates a 32-byte (256-bit) AES key with `crypto.getRandomValues`. It is displayed as Base64 to make it copyable. The key is never inserted into the `.aes` package. ECB uses no IV. CBC and CTR use a fresh random 16-byte IV for each encryption and store the IV in the package; the IV is not a secret.
-
-### Padding used
-
-| Mode | IV | Padding in this application |
-|---|---|---|
-| ECB | None | PKCS#7 |
-| CBC | Random 128-bit IV | PKCS#7 |
-| CTR | Random 128-bit initial counter block | None |
-
-CTR is a stream-like mode and does not need block padding. Never reuse a CTR counter/nonce with the same key. ECB is included only because the course requires it; it exposes repeated-block patterns and must not be used to protect real images.
-
-### What is the ciphertext image preview?
-
-Ciphertext is a byte sequence, not an ordinary PNG/JPEG. The colorful **Ciphertext view** is a generated visualization: groups of ciphertext bytes are mapped to RGB pixels on a canvas. Use **Save PNG** to include this separate visualization in the report. It is shown only to make encrypted data visible in a report or demonstration. It is not the encrypted file and must not be used as input for decryption. The actual ciphertext is inside the `.aes` package.
-
-### Verification limitation
-
-The package stores the original SHA-256 digest to demonstrate exact recovery. This is a course-project verification mechanism, not authenticated encryption: an attacker who can replace both payload and metadata could replace the digest too. ECB, CBC, and CTR do not authenticate ciphertext. For real applications, use an authenticated mode such as AES-GCM (or a carefully designed encrypt-then-MAC construction).
-
-## 5. Project structure
+## Project structure
 
 ```text
-src/
-  app/
-    app.component.ts              # UI state, events, previews, downloads
-    app.component.html            # Main application screens
-    app.component.scss            # Component styling
-    core/
-      aes-crypto.service.ts       # AES modes, key generation, package, SHA-256
-  index.html
-  main.ts
-  styles.scss
+src/app/
+  app.component.*            User interface
+  core/
+    aes-crypto.service.ts    Angular service: sends work to the Web Worker
+    crypto/                  The crypto engine — plain TypeScript, no Angular
+      aes-modes.ts           AES-256 in ECB / CBC / CTR (CryptoJS)
+      ctr-mode.ts            Standard 128-bit counter for CTR
+      key-envelope.ts        Passphrase → PBKDF2 → AES-GCM wrapping of the key
+      package-format.ts      The .aes file: fields, validation, HMAC input
+      package-auth.ts        HKDF + HMAC-SHA256 (encrypt-then-MAC)
+      image-package.ts       encryptImage() / decryptImage(): the full flow
+      crypto.worker.ts       Runs the engine off the main thread
+      bytes.ts               Base64, hex, random bytes, SHA-256
+      *.spec.ts              Tests
+interop/
+  decrypt_aes_image.py       Independent Python receiver
+public/samples/              The two images from the assignment
+docs/                        File format, test results, report material
 ```
 
-## 6. Files for submission
+**Where to start reading:** `core/crypto/image-package.ts` shows the whole encryption and decryption flow in about 100 lines; each step lives in its own small file.
 
-- `docs/REPORT_TEMPLATE.md` — English report draft with methodology, tables, screenshot checklist, and group roles.
-- `docs/DEMO_SCRIPT.md` — suggested presentation sequence and viva preparation.
+## How one image is encrypted
 
-Replace all placeholders with your real group details and screenshots. Do not claim that tests were run until your group has run them with the instructor's two images.
+1. The image is drawn to a canvas and read as RGB bytes (3 per pixel).
+2. A random 32-byte AES key is generated with `crypto.getRandomValues`.
+3. The pixels are encrypted with AES-256 in the selected mode.
+4. The key is wrapped with the passphrase: PBKDF2-HMAC-SHA256 (600,000 iterations) → AES-256-GCM.
+5. An HMAC-SHA256 tag is computed over the header and ciphertext.
+6. Everything except the passphrase is written to the `.aes` file.
 
-## 7. References
+| Mode | IV / counter | Padding | Note |
+|---|---|---|---|
+| ECB | none | PKCS#7 | Identical blocks stay identical — reveals the image outline. Course requirement only. |
+| CBC | random 16-byte IV | PKCS#7 | Each block is chained to the previous one. |
+| CTR | random 16-byte initial counter | none | Stream mode. The counter is a 128-bit big-endian number. |
 
-- NIST, FIPS 197 — Advanced Encryption Standard (AES): https://csrc.nist.gov/pubs/fips/197/final
-- NIST, SP 800-38A — Recommendation for Block Cipher Modes of Operation: https://csrc.nist.gov/pubs/sp/800/38/a/final
-- CryptoJS documentation — Block modes and padding: https://cryptojs.gitbook.io/docs/
-- Angular documentation: https://angular.dev/
-- MDN, `Crypto.getRandomValues`: https://developer.mozilla.org/en-US/docs/Web/API/Crypto/getRandomValues
-- MDN, `SubtleCrypto.digest`: https://developer.mozilla.org/en-US/docs/Web/API/SubtleCrypto/digest
+## Libraries
+
+- **CryptoJS 4.2.0** — the AES block cipher and the ECB / CBC / CTR modes.
+- **Web Crypto API** (built into the browser) — random numbers, SHA-256, PBKDF2, AES-GCM key wrapping, HKDF, HMAC.
+- **Angular 21** — the user interface.
+- **Python `cryptography` + Pillow** — the independent receiver.
+
+## Decrypt with Python
+
+```bash
+python -m pip install cryptography pillow
+python interop/decrypt_aes_image.py image-cbc.aes --output recovered.png
+```
+
+The exact file format is documented in [`docs/INTEROPERABILITY.md`](docs/INTEROPERABILITY.md).
+
+## Limits
+
+- The app re-encodes the recovered picture as PNG from its pixels; it does not keep the original file's compression or EXIF data.
+- Images up to 12 megapixels.
+- ECB, CBC and CTR do not authenticate data by themselves; the HMAC is what detects tampering.
+
+## References
+
+- NIST FIPS 197 — Advanced Encryption Standard: https://csrc.nist.gov/pubs/fips/197/final
+- NIST SP 800-38A — Block Cipher Modes of Operation: https://csrc.nist.gov/pubs/sp/800/38/a/final
+- CryptoJS documentation: https://cryptojs.gitbook.io/docs/
+- MDN Web Crypto API: https://developer.mozilla.org/en-US/docs/Web/API/Web_Crypto_API

@@ -1,27 +1,39 @@
-# Recorded verification results
+# Test results
 
-Test date: 28 November 2026.
+Run with `npm test`. Last run: 28 November 2026 — **31 of 31 passed**.
 
-## Independent producer/receiver verification
+## 1. AES modes against OpenSSL (`aes-modes.spec.ts`, `ctr-mode.spec.ts`)
 
-A reference package writer using Node.js built-in `node:crypto` was used as the producer. The included Python receiver (`cryptography` + Pillow) was used as an independent consumer. This intentionally crosses implementation boundaries; neither the Angular application nor CryptoJS is imported by the reference writer/receiver test.
+The application's ECB, CBC and CTR output is compared byte-for-byte with Node.js `node:crypto` (OpenSSL) for inputs of 1, 15, 16, 17, 64 and 1000 bytes, plus the NIST SP 800-38A CTR-AES256 known-answer vector.
 
-| Sample | Mode | HMAC authentication | SHA-256 | Recovered RGB bytes |
-|---|---|---|---|---|
-| Tux penguin, 385 × 455 | ECB | PASS | MATCH | Exact |
-| Tux penguin, 385 × 455 | CBC | PASS | MATCH | Exact |
-| Tux penguin, 385 × 455 | CTR | PASS | MATCH | Exact |
-| Alice, 343 × 592 | ECB | PASS | MATCH | Exact |
-| Alice, 343 × 592 | CBC | PASS | MATCH | Exact |
-| Alice, 343 × 592 | CTR | PASS | MATCH | Exact |
+CTR is additionally checked where the counter overflows its low 32 bits, its low 64 bits and all 128 bits.
 
-Additional negative checks:
+## 2. Package round trip and tamper detection (`image-package.spec.ts`)
 
-- A package encrypted under a different passphrase was rejected while unlocking the AES-GCM key envelope.
-- A ciphertext byte altered after package creation was rejected by the HMAC verification step before AES decryption.
+| Check | Result |
+|---|---|
+| Encrypt → decrypt recovers exact pixels (ECB, CBC, CTR) | PASS |
+| Caller-supplied IV is used | PASS |
+| New key and IV for every encryption | PASS |
+| Only the wrapped key is stored | PASS |
+| Wrong passphrase rejected | PASS |
+| One flipped ciphertext bit rejected (HMAC) | PASS |
+| Changed IV rejected (HMAC) | PASS |
+| Changed image dimensions rejected (HMAC) | PASS |
+| Non-package file rejected | PASS |
 
-The test-only passphrase for the included reference `.aes` samples is `SCE422e-Interop-Test-2026`. Do not reuse it for actual confidential material.
+## 3. Application → Python (`interop.spec.ts`)
 
-## Angular build status
+Packages produced by the application's own code are decrypted by `interop/decrypt_aes_image.py` (Python `cryptography`), which shares no code with the application.
 
-The project source and TypeScript application/service logic were statically checked. A full `npm install` / `ng build` could not be completed in this environment because the npm registry hostname could not be resolved (`EAI_AGAIN registry.npmjs.org`). Run `npm install` and `npm run build` in a network-enabled development environment before submission, and add screenshots from the actual running Angular app to the final course report.
+| Mode | Python recovers exact pixels |
+|---|---|
+| ECB | PASS |
+| CBC | PASS |
+| CTR | PASS |
+| CTR with counter overflow | PASS |
+| Wrong passphrase | Rejected by Python |
+
+## 4. Browser check
+
+The production build was run in headless Chrome: the Tux sample was encrypted, downloaded, decrypted in the page, and the downloaded `.aes` file was decrypted by the Python script, for all three modes.

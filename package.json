@@ -4,9 +4,10 @@
   "private": true,
   "scripts": {
     "ng": "ng",
-    "start": "ng serve --open",
+    "start": "ng serve",
     "build": "ng build",
-    "watch": "ng build --watch --configuration development"
+    "watch": "ng build --watch --configuration development",
+    "test": "vitest run"
   },
   "dependencies": {
     "@angular/common": "^21.2.0",
@@ -23,6 +24,8 @@
     "@angular/cli": "^21.2.0",
     "@angular/compiler-cli": "^21.2.0",
     "@types/crypto-js": "^4.2.2",
-    "typescript": "~5.9.3"
+    "@types/node": "^22.20.7",
+    "typescript": "~5.9.3",
+    "vitest": "^4.0.18"
   }
 }

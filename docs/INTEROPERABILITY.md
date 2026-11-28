@@ -31,7 +31,7 @@ The image is decoded into a canvas and flattened onto a white background (so tra
 - **Key:** A cryptographically random 32-byte AES-256 key is created per image encryption.
 - **ECB:** AES-256-ECB with PKCS#7 padding. No IV. This mode leaks repeated 128-bit blocks and is included for the assignment demonstration only.
 - **CBC:** AES-256-CBC with PKCS#7 padding and a fresh random 16-byte IV for each encryption.
-- **CTR:** AES-256-CTR with no padding and a fresh random 16-byte initial counter block. The counter is big-endian. CryptoJS increments the low 32-bit word; standard full-width 128-bit CTR implementations are interoperable for images smaller than 2^32 blocks (the application limit is far below that boundary). **Never reuse a CTR IV/counter with the same AES key.**
+- **CTR:** AES-256-CTR with no padding and a fresh random 16-byte initial counter block. The whole block is one 128-bit big-endian counter, incremented by one per block with carry across all 16 bytes (NIST SP 800-38A; the behaviour of OpenSSL, Python `cryptography`, Java and Web Crypto with `length: 128`). The stock CryptoJS CTR mode only increments the low 32 bits, so the application uses its own counter mode (`src/app/core/crypto/ctr-mode.ts`) to stay standard. **Never reuse a CTR IV/counter with the same AES key.**
 
 ## 4. Protecting the AES key
 

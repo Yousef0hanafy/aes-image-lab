@@ -1,5 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { AesCryptoService, AesMode, AesPackage } from './core/aes-crypto.service';
+import { AesCryptoService } from './core/aes-crypto.service';
+import { AesMode, AesPackage, fromBase64, parsePackage, sha256Hex } from './core/crypto';
 
 type View = 'studio' | 'circuits' | 'interoperability';
 type Stage = 'idle' | 'read' | 'blocks' | 'rounds' | 'cipher' | 'wrapping' | 'verify' | 'done';
@@ -74,16 +75,16 @@ export class AppComponent {
   ];
 
   setView(view: View): void { this.activeView.set(view); this.notice.set(null); }
-  setMode(value: AesMode): void { this.mode.set(value); this.modeIvB64.set(this.aes.generateIvBase64(value)); this.notice.set(null); }
+  setMode(value: AesMode): void { this.mode.set(value); this.modeIvB64.set(this.aes.generateIv(value)); this.notice.set(null); }
   onIvInput(event: Event): void { this.modeIvB64.set((event.target as HTMLInputElement).value); }
-  generateIv(): void { this.modeIvB64.set(this.aes.generateIvBase64(this.mode())); }
+  generateIv(): void { this.modeIvB64.set(this.aes.generateIv(this.mode())); }
   onPasswordInput(event: Event): void { this.password.set((event.target as HTMLInputElement).value); }
   onDecryptPasswordInput(event: Event): void { this.decryptPassword.set((event.target as HTMLInputElement).value); }
   togglePassword(): void { this.revealPassword.update(value => !value); }
   toggleDecryptPassword(): void { this.revealDecryptPassword.update(value => !value); }
 
   generatePassphrase(): void {
-    const generated = this.aes.generatePassword();
+    const generated = this.aes.generatePassphrase();
     this.password.set(generated);
     this.decryptPassword.set(generated);
     this.revealPassword.set(true);
@@ -92,7 +93,7 @@ export class AppComponent {
 
   async loadInstructorImage(which: 1 | 2): Promise<void> {
     try {
-      const response = await fetch(`assets/instructor-images/image${which}.png`);
+      const response = await fetch(`samples/${which === 1 ? "tux-penguin" : "alice"}.png`);
       if (!response.ok) throw new Error('Could not load the instructor sample image.');
       const blob = await response.blob();
       const file = new File([blob], which === 1 ? 'tux-penguin.png' : 'alice.png', { type: 'image/png' });
@@ -135,7 +136,7 @@ export class AppComponent {
     if (this.password().length < 12) { this.notify('error', 'Enter a transfer passphrase with at least 12 characters, or generate one.'); return; }
     if (this.mode() !== 'ECB') {
       try {
-        if (this.aes.fromBase64(this.modeIvB64() ?? '').byteLength !== 16) {
+        if (fromBase64(this.modeIvB64() ?? '').byteLength !== 16) {
           this.notify('error', 'The IV / initial counter must be valid Base64 encoding exactly 16 bytes. Use Generate for a fresh value.');
           return;
         }
@@ -162,23 +163,25 @@ export class AppComponent {
       }
       this.imageWidth.set(width); this.imageHeight.set(height);
       this.originalBytes.set(rgb.byteLength);
-      this.originalDigest.set(await this.aes.sha256(rgb));
+      this.originalDigest.set(await sha256Hex(rgb));
       this.stage.set('blocks'); await this.pause(420); this.progress.set(32);
       this.stage.set('rounds'); await this.pause(500); this.progress.set(54);
-      const encrypted = await this.aes.encryptPixels(rgb, {
-        name: file.name,
-        mimeType: file.type || 'image/png',
-        width,
-        height
-      }, this.mode(), this.password(), this.modeIvB64());
+      const encrypted = await this.aes.encrypt({
+        pixels: rgb,
+        image: { name: file.name, mimeType: file.type || 'image/png', width, height },
+        mode: this.mode(),
+        passphrase: this.password(),
+        ivB64: this.modeIvB64()
+      });
+      const packageBlob = new Blob([encrypted.packageJson], { type: 'application/json' });
       this.stage.set('cipher'); this.progress.set(75); await this.pause(360);
-      this.cipherUrl.set(this.renderRgb(encrypted.ciphertextBytes, width, height));
+      this.cipherUrl.set(this.renderRgb(encrypted.ciphertext, width, height));
       this.stage.set('wrapping'); await this.pause(240);
-      this.packageFile.set(new File([encrypted.packageBlob], `${file.name.replace(/\.[^.]+$/, '') || 'image'}-${this.mode().toLowerCase()}.aes`, { type: 'application/json' }));
+      this.packageFile.set(new File([packageBlob], `${file.name.replace(/\.[^.]+$/, '') || 'image'}-${this.mode().toLowerCase()}.aes`, { type: 'application/json' }));
       this.decryptPassword.set(this.password());
-      this.packageUrl.set(URL.createObjectURL(encrypted.packageBlob));
+      this.packageUrl.set(URL.createObjectURL(packageBlob));
       this.parsedPackage.set(encrypted.container);
-      this.cipherBytes.set(encrypted.cipherSize);
+      this.cipherBytes.set(encrypted.ciphertext.byteLength);
       this.keyProtected.set(true); this.result.set(true); this.verified.set(false);
       this.addActivity('Encrypted', file.name, this.mode(), 'AES key wrapped + HMAC');
       this.progress.set(100); this.stage.set('done');
@@ -194,7 +197,7 @@ export class AppComponent {
     this.busy.set(true); this.notice.set(null);
     try {
       const text = await file.text();
-      const pkg = this.aes.parsePackage(text);
+      const pkg = parsePackage(text);
       this.packageFile.set(file); this.parsedPackage.set(pkg); this.mode.set(pkg.mode); this.modeIvB64.set(pkg.ivB64);
       this.decryptPassword.set(''); this.recoveredUrl.set(null); this.verified.set(false);
       this.notify('success', `Package loaded: AES-256-${pkg.mode}, ${pkg.image.width} × ${pkg.image.height} pixels. Enter its transfer passphrase to unlock and decrypt.`);
@@ -208,10 +211,10 @@ export class AppComponent {
     if (this.decryptPassword().length < 12) { this.notify('error', 'Enter the package passphrase (at least 12 characters).'); return; }
     this.busy.set(true); this.notice.set(null); this.stage.set('verify'); this.progress.set(12);
     try {
-      const restored = await this.aes.decryptPackage(await file.text(), this.decryptPassword());
+      const restored = await this.aes.decrypt(await file.text(), this.decryptPassword());
       this.progress.set(75); await this.pause(250);
-      this.recoveredUrl.set(this.renderRgb(restored.pixelBytes, restored.image.width, restored.image.height));
-      this.recoveredDigest.set(await this.aes.sha256(restored.pixelBytes));
+      this.recoveredUrl.set(this.renderRgb(restored.pixels, restored.image.width, restored.image.height));
+      this.recoveredDigest.set(await sha256Hex(restored.pixels));
       this.verified.set(true); this.result.set(true);
       this.imageWidth.set(restored.image.width); this.imageHeight.set(restored.image.height);
       this.originalBytes.set(restored.image.originalSize);

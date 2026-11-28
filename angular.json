@@ -15,32 +15,67 @@
             "outputPath": "dist/aes-image-lab",
             "index": "src/index.html",
             "browser": "src/main.ts",
-            "polyfills": ["zone.js"],
+            "polyfills": [
+              "zone.js"
+            ],
             "tsConfig": "tsconfig.app.json",
             "inlineStyleLanguage": "scss",
-            "assets": [{"glob":"**/*","input":"assets","output":"assets"}],
-            "styles": ["src/styles.scss"],
-            "scripts": []
+            "assets": [
+              {
+                "glob": "**/*",
+                "input": "public",
+                "output": "/"
+              },
+              {
+                "glob": "decrypt_aes_image.py",
+                "input": "interop",
+                "output": "interop"
+              }
+            ],
+            "styles": [
+              "src/styles.scss"
+            ],
+            "scripts": [],
+            "webWorkerTsConfig": "tsconfig.worker.json",
+            "allowedCommonJsDependencies": [
+              "crypto-js"
+            ]
           },
           "configurations": {
             "production": {
               "budgets": [
-                {"type":"initial","maximumWarning":"1.3mb","maximumError":"2mb"},
-                {"type":"anyComponentStyle","maximumWarning":"40kb","maximumError":"55kb"}
+                {
+                  "type": "initial",
+                  "maximumWarning": "1.3mb",
+                  "maximumError": "2mb"
+                },
+                {
+                  "type": "anyComponentStyle",
+                  "maximumWarning": "40kb",
+                  "maximumError": "55kb"
+                }
               ],
               "outputHashing": "all"
             },
-            "development": {"optimization":false,"extractLicenses":false,"sourceMap":true}
+            "development": {
+              "optimization": false,
+              "extractLicenses": false,
+              "sourceMap": true
+            }
           },
           "defaultConfiguration": "production"
         },
         "serve": {
           "builder": "@angular/build:dev-server",
           "configurations": {
-            "production": {"buildTarget":"aes-image-lab:build:production"},
-            "development": {"buildTarget":"aes-image-lab:build:development"}
+            "production": {
+              "buildTarget": "aes-image-lab:build:production"
+            },
+            "development": {
+              "buildTarget": "aes-image-lab:build:development"
+            }
           },
-          "defaultConfiguration":"development"
+          "defaultConfiguration": "development"
         }
       }
     }
