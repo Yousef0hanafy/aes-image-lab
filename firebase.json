@@ -1,0 +1,17 @@
+{
+  "hosting": {
+    "target": "aes",
+    "public": "dist/aes-image-lab/browser",
+    "ignore": [
+      "firebase.json",
+      "**/.*",
+      "**/node_modules/**"
+    ],
+    "rewrites": [
+      {
+        "source": "**",
+        "destination": "/index.html"
+      }
+    ]
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "projects": {},
+  "targets": {
+    "circuit-cad-app": {
+      "hosting": {
+        "aes": [
+          "aes-encryption-lab"
+        ]
+      }
+    }
+  },
+  "etags": {}
+}
