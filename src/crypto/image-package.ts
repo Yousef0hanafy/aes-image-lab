@@ -94,23 +94,42 @@ export async function encryptImage(request: EncryptRequest): Promise<EncryptionR
   }
 }
 
+/** A parsed package with its key unlocked. The caller must wipe `dataKey` when done. */
+export interface OpenedPackage {
+  container: AesPackage;
+  ciphertext: Uint8Array;
+  iv: Uint8Array | null;
+  dataKey: Uint8Array;
+}
+
+/** Parses a `.aes` file and unlocks its AES key with the passphrase. Does not check the HMAC. */
+export async function openPackage(packageJson: string, passphrase: string): Promise<OpenedPackage> {
+  const container = parsePackage(packageJson);
+  assertValidPassphrase(passphrase);
+  return {
+    container,
+    ciphertext: fromBase64(container.ciphertextB64),
+    iv: container.ivB64 ? fromBase64(container.ivB64) : null,
+    dataKey: await unwrapDataKey(container.keyEnvelope, passphrase)
+  };
+}
+
 /**
- * Opens a `.aes` package. Order matters: unlock the key, verify the HMAC,
+ * Decrypts a `.aes` package. Order matters: unlock the key, verify the HMAC,
  * and only then decrypt. Tampered data is rejected before AES ever runs.
  */
 export async function decryptImage(packageJson: string, passphrase: string): Promise<DecryptionResult> {
-  const container = parsePackage(packageJson);
-  assertValidPassphrase(passphrase);
-
-  const ciphertext = fromBase64(container.ciphertextB64);
-  const dataKey = await unwrapDataKey(container.keyEnvelope, passphrase);
+  const { container, ciphertext, iv, dataKey } = await openPackage(packageJson, passphrase);
   try {
-    const authentic = await verifyPackage(dataKey, buildMacInput(container, ciphertext), container.authentication.tagB64);
+    const authentic = await verifyPackage(
+      dataKey,
+      buildMacInput(container, ciphertext),
+      container.authentication.tagB64
+    );
     if (!authentic) {
       throw new Error('Integrity check failed. The package was modified after it was created.');
     }
 
-    const iv = container.ivB64 ? fromBase64(container.ivB64) : null;
     const pixels = aesDecrypt(container.mode, dataKey, iv, ciphertext);
 
     if (pixels.byteLength !== container.image.originalSize) {

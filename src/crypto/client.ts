@@ -1,19 +1,25 @@
-import type { DecryptionResult, EncryptRequest, EncryptionResult } from './image-package';
-import type { WorkerRequest, WorkerResponse } from './worker-protocol';
+import type { WorkerApi, WorkerMethod, WorkerRequest, WorkerResponse } from './worker-api';
 
 /**
  * The page's door to the crypto engine.
  *
- * `encryptImage` and `decryptImage` here look like ordinary async functions,
- * but the work happens in a Web Worker, so the interface never freezes while
- * megabytes of pixels are encrypted or the passphrase is stretched.
+ *   const result = await cryptoWorker.encryptImage(request);
+ *
+ * Each call looks like an ordinary async function, but the work happens in a
+ * Web Worker. The available functions are listed in `worker-api.ts`.
  */
 
-type Settle = { resolve: (result: never) => void; reject: (error: Error) => void };
+type Asyncified<Api> = {
+  [Method in keyof Api]: Api[Method] extends (...args: infer Args) => infer Result
+    ? (...args: Args) => Promise<Awaited<Result>>
+    : never;
+};
+
+type PendingCall = { resolve: (result: unknown) => void; reject: (error: Error) => void };
 
 let worker: Worker | null = null;
 let nextCallId = 1;
-const pendingCalls = new Map<number, Settle>();
+const pendingCalls = new Map<number, PendingCall>();
 
 function getWorker(): Worker {
   if (!worker) {
@@ -23,25 +29,25 @@ function getWorker(): Worker {
       const call = pendingCalls.get(response.id);
       if (!call) return;
       pendingCalls.delete(response.id);
-      if (response.ok) call.resolve(response.result as never);
+      if (response.ok) call.resolve(response.result);
       else call.reject(new Error(response.error));
     });
   }
   return worker;
 }
 
-function callWorker<Result>(build: (id: number) => WorkerRequest): Promise<Result> {
-  const id = nextCallId++;
-  return new Promise<Result>((resolve, reject) => {
-    pendingCalls.set(id, { resolve: resolve as Settle['resolve'], reject });
-    getWorker().postMessage(build(id));
+function callWorker(method: WorkerMethod, args: unknown[]): Promise<unknown> {
+  const request: WorkerRequest = { id: nextCallId++, method, args };
+  return new Promise((resolve, reject) => {
+    pendingCalls.set(request.id, { resolve, reject });
+    getWorker().postMessage(request);
   });
 }
 
-export function encryptImage(request: EncryptRequest): Promise<EncryptionResult> {
-  return callWorker(id => ({ id, kind: 'encrypt', request }));
-}
-
-export function decryptImage(packageJson: string, passphrase: string): Promise<DecryptionResult> {
-  return callWorker(id => ({ id, kind: 'decrypt', packageJson, passphrase }));
-}
+/** `cryptoWorker.anything(...)` forwards the call to the worker function of the same name. */
+export const cryptoWorker = new Proxy({} as Asyncified<WorkerApi>, {
+  get:
+    (_target, method: string) =>
+    (...args: unknown[]) =>
+      callWorker(method as WorkerMethod, args)
+});

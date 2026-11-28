@@ -1,1 +1,42 @@
-@import "tailwindcss";
+@import 'tailwindcss';
+
+/*
+ * Design tokens. Each AES mode owns one colour everywhere in the app,
+ * so a colour always means the same mode.
+ */
+@theme {
+  --font-sans: 'IBM Plex Sans', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+
+  --color-paper: #eef2f6;
+  --color-surface: #ffffff;
+  --color-ink: #14213d;
+  --color-muted: #5b6b82;
+  --color-line: #d5dde8;
+  --color-cobalt: #1f4fd8;
+
+  --color-ecb: #b96a00;
+  --color-cbc: #0b7f81;
+  --color-ctr: #6243b0;
+
+  --color-ok: #17794f;
+  --color-bad: #b3261e;
+}
+
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-cobalt);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}

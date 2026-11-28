@@ -46,6 +46,12 @@ export function toHex(bytes: Uint8Array): string {
   return Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
 }
 
+export function fromHex(hex: string): Uint8Array {
+  const clean = hex.replace(/\s+/g, '');
+  if (clean.length % 2 !== 0 || /[^0-9a-f]/i.test(clean)) throw new Error('Not a valid hexadecimal value.');
+  return Uint8Array.from(clean.match(/../g) ?? [], pair => parseInt(pair, 16));
+}
+
 export function concatBytes(first: Uint8Array, second: Uint8Array): Uint8Array {
   const joined = new Uint8Array(first.byteLength + second.byteLength);
   joined.set(first, 0);

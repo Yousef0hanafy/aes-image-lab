@@ -63,7 +63,11 @@ export async function unwrapDataKey(envelope: KeyEnvelope, passphrase: string): 
       throw new Error('Invalid key envelope parameters.');
     }
     const wrappingKey = await deriveWrappingKey(passphrase, salt, 'decrypt');
-    const raw = await crypto.subtle.decrypt(gcmParams(nonce), wrappingKey, toArrayBuffer(fromBase64(envelope.wrappedKeyB64)));
+    const raw = await crypto.subtle.decrypt(
+      gcmParams(nonce),
+      wrappingKey,
+      toArrayBuffer(fromBase64(envelope.wrappedKeyB64))
+    );
     const dataKey = new Uint8Array(raw);
     if (dataKey.byteLength !== AES_KEY_BYTES) throw new Error('Unwrapped key is not AES-256.');
     return dataKey;
@@ -82,8 +86,14 @@ function gcmParams(nonce: Uint8Array): AesGcmParams {
   };
 }
 
-async function deriveWrappingKey(passphrase: string, salt: Uint8Array, usage: 'encrypt' | 'decrypt'): Promise<CryptoKey> {
-  const material = await crypto.subtle.importKey('raw', toArrayBuffer(utf8(passphrase)), 'PBKDF2', false, ['deriveKey']);
+async function deriveWrappingKey(
+  passphrase: string,
+  salt: Uint8Array,
+  usage: 'encrypt' | 'decrypt'
+): Promise<CryptoKey> {
+  const material = await crypto.subtle.importKey('raw', toArrayBuffer(utf8(passphrase)), 'PBKDF2', false, [
+    'deriveKey'
+  ]);
   return crypto.subtle.deriveKey(
     { name: 'PBKDF2', salt: toArrayBuffer(salt), iterations: PBKDF2_ITERATIONS, hash: 'SHA-256' },
     material,

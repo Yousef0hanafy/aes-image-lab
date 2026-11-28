@@ -1,6 +1,6 @@
 # Test results
 
-Run with `npm test`. Last run: 29 November 2026 — **31 of 31 passed**.
+Run with `npm test`. Last run: 29 November 2026 — **42 of 42 passed**.
 
 ## 1. AES modes against OpenSSL (`aes-modes.spec.ts`, `ctr-mode.spec.ts`)
 
@@ -34,6 +34,17 @@ Packages produced by the application's own code are decrypted by `interop/decryp
 | CTR with counter overflow | PASS |
 | Wrong passphrase | Rejected by Python |
 
-## 4. Browser check
+## 4. Demonstration tools (`demos.spec.ts`)
 
-The production build was opened in headless Chrome and the engine self-check was run through the Web Worker: encrypt → decrypt round trip for ECB, CBC and CTR.
+| Check | Result |
+|---|---|
+| Tamper test: HMAC rejects one flipped bit (ECB, CBC, CTR) | PASS |
+| Damage without HMAC: ECB ≤ 16 bytes, CBC ≤ 17 bytes, CTR exactly 1 byte | PASS |
+| Flat picture: low entropy, many repeated blocks | PASS |
+| ECB keeps repeated blocks; CBC and CTR have none and entropy > 7.9 | PASS |
+| Step-by-step trace equals the real engine output (ECB, CBC, CTR) | PASS |
+| Generated `openssl` command recovers the exact pixels (ECB, CBC, CTR) | PASS |
+
+## 5. Browser check
+
+The production build was driven in headless Chrome. For each of ECB, CBC and CTR with the Tux sample: encrypt, download the `.aes` file, decrypt it with the Python script, decrypt it in the page, run the tamper test (16, 17 and 1 damaged bytes) and build the OpenSSL command. A wrong passphrase was rejected. The Compare screen reported 57.4% repeated blocks for the original and for ECB, and 0% for CBC and CTR.

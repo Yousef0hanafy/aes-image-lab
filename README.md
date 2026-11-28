@@ -5,12 +5,14 @@ A web application that encrypts and decrypts images with **AES-256** in three mo
 
 ## What it does
 
-- Encrypts the raw RGB pixels of an image with a fresh random 256-bit key.
-- Shows the ciphertext as a picture, so the difference between modes is visible (ECB leaks the outline, CBC and CTR do not).
-- Shows and lets you set the IV (CBC) or initial counter (CTR).
-- Never stores the raw key: it is encrypted with your passphrase (PBKDF2 + AES-256-GCM).
-- Produces one portable `.aes` file, authenticated with HMAC-SHA256.
-- The `.aes` file can be decrypted **outside this app** with the included Python script.
+- **Compare** — the same picture under ECB, CBC and CTR side by side, with entropy, repeated-block count and a histogram for each. ECB visibly leaks the outline.
+- **Encrypt** — pick a mode, see and edit the IV (CBC) or initial counter (CTR), set a passphrase, download one portable `.aes` file.
+- **Decrypt** — open a `.aes` file with the passphrase. The file is verified (HMAC-SHA256) before it is decrypted and the result is checked against the original SHA-256.
+- **Tamper test** — flips one ciphertext bit to show that the HMAC rejects it, and what each mode would have returned without that check.
+- **Decrypt without this app** — an independent Python script, or a generated `openssl` command.
+- **How it works** — a step-by-step view of each mode using the real first blocks of the chosen picture.
+
+The raw AES key is never stored: it is encrypted with the passphrase (PBKDF2 + AES-256-GCM).
 
 ## Run it
 
@@ -29,8 +31,15 @@ The interoperability tests need Python with `pip install cryptography pillow`; t
 
 ```text
 src/
-  main.tsx                   React entry point
-  App.tsx                    User interface
+  main.tsx, App.tsx          Entry point and page layout (header, tabs)
+  screens/                   One file per tab
+    CompareScreen.tsx
+    EncryptScreen.tsx
+    DecryptScreen.tsx        Also holds the tamper test and the Python / OpenSSL section
+    LearnScreen.tsx
+  components/                Reusable pieces (image picker, pixel canvas, histogram, ...)
+  state/LabContext.tsx       Shared state: current image, last package, current tab
+  lib/                       Image ↔ RGB bytes, downloads, per-mode names and colours
   crypto/                    The crypto engine: plain TypeScript, no React
     image-package.ts         encryptImage() / decryptImage(): the full flow
     aes-modes.ts             AES-256 in ECB / CBC / CTR (CryptoJS)
@@ -38,9 +47,13 @@ src/
     key-envelope.ts          Passphrase → PBKDF2 → AES-GCM wrapping of the key
     package-format.ts        The .aes file: fields, validation, HMAC input
     package-auth.ts          HKDF + HMAC-SHA256 (encrypt-then-MAC)
+    demos.ts                 Mode previews, tamper experiment, OpenSSL export
+    stats.ts                 Entropy, histogram, repeated blocks
+    trace.ts                 Step-by-step values for "How it works"
     bytes.ts                 Base64, hex, random bytes, SHA-256
-    client.ts                What the UI calls; forwards work to the worker
-    crypto.worker.ts         Runs the engine off the main thread
+    worker-api.ts            The functions that run in the Web Worker
+    crypto.worker.ts         The worker itself
+    client.ts                `cryptoWorker.x()` — how the page calls the worker
     *.spec.ts                Tests
 public/
   samples/                   The two images from the assignment

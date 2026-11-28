@@ -34,6 +34,13 @@ export function aesDecrypt(mode: AesMode, key: Uint8Array, iv: Uint8Array | null
   return fromWordArray(decrypted);
 }
 
+/** One raw AES-256 block operation (16 bytes in, 16 bytes out). Used to explain the modes step by step. */
+export function aesEncryptBlock(key: Uint8Array, block: Uint8Array): Uint8Array {
+  if (block.byteLength !== AES_BLOCK_BYTES) throw new Error('A single AES block is exactly 16 bytes.');
+  const options = { mode: CryptoJS.mode.ECB, padding: CryptoJS.pad.NoPadding };
+  return fromWordArray(CryptoJS.AES.encrypt(toWordArray(block), toWordArray(key), options).ciphertext);
+}
+
 function cipherOptions(mode: AesMode, iv: Uint8Array | null) {
   assertValidIv(mode, iv);
   switch (mode) {

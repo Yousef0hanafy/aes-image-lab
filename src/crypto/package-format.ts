@@ -101,7 +101,11 @@ export function parsePackage(source: string): AesPackage {
     throw new Error('Encrypted package is incomplete.');
   }
   const envelope = item.keyEnvelope;
-  if (envelope.scheme !== KEY_WRAP_SCHEME || envelope.iterations !== PBKDF2_ITERATIONS || envelope.aad !== KEY_WRAP_AAD) {
+  if (
+    envelope.scheme !== KEY_WRAP_SCHEME ||
+    envelope.iterations !== PBKDF2_ITERATIONS ||
+    envelope.aad !== KEY_WRAP_AAD
+  ) {
     throw new Error('Unsupported encrypted-key envelope.');
   }
   if (item.authentication.scheme !== AUTH_SCHEME || typeof item.authentication.tagB64 !== 'string') {

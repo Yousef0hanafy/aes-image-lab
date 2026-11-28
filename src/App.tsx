@@ -1,65 +1,55 @@
-import { useState } from 'react';
-import { AES_MODES, type AesMode } from './crypto';
-import { decryptImage, encryptImage } from './crypto/client';
+import { CompareScreen } from './screens/CompareScreen';
+import { DecryptScreen } from './screens/DecryptScreen';
+import { EncryptScreen } from './screens/EncryptScreen';
+import { LearnScreen } from './screens/LearnScreen';
+import { LabProvider, useLab, type Screen } from './state/LabContext';
 
-type CheckResult = { mode: AesMode; ok: boolean; milliseconds: number };
+const TABS: { id: Screen; label: string }[] = [
+  { id: 'compare', label: 'Compare' },
+  { id: 'encrypt', label: 'Encrypt' },
+  { id: 'decrypt', label: 'Decrypt' },
+  { id: 'learn', label: 'How it works' }
+];
 
-/**
- * Temporary screen for the foundation phase: it proves that the crypto engine
- * and its Web Worker run in the browser. The real interface replaces it next.
- */
 export function App() {
-  const [results, setResults] = useState<CheckResult[]>([]);
-  const [running, setRunning] = useState(false);
+  return (
+    <LabProvider>
+      <Layout />
+    </LabProvider>
+  );
+}
 
-  async function runSelfCheck() {
-    setRunning(true);
-    setResults([]);
-    const width = 256;
-    const height = 256;
-    const image = { name: 'self-check.png', mimeType: 'image/png', width, height };
-
-    try {
-      for (const mode of AES_MODES) {
-        const pixels = Uint8Array.from({ length: width * height * 3 }, (_, index) => (index * 31) % 251);
-        const started = performance.now();
-        const { packageJson } = await encryptImage({ pixels, image, mode, passphrase: 'self-check passphrase' });
-        const restored = await decryptImage(packageJson, 'self-check passphrase');
-        const ok = restored.pixels.every((byte, index) => byte === pixels[index]);
-        setResults(previous => [...previous, { mode, ok, milliseconds: Math.round(performance.now() - started) }]);
-      }
-    } finally {
-      setRunning(false);
-    }
-  }
+function Layout() {
+  const { screen, goTo } = useLab();
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-6 p-6">
-      <header>
-        <h1 className="text-2xl font-semibold">AES Image Lab</h1>
-        <p className="text-sm text-neutral-500">Foundation build. The interface is next.</p>
+    <div className="mx-auto flex min-h-dvh max-w-6xl flex-col px-4 sm:px-6">
+      <header className="sticky top-0 z-10 -mx-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-b border-line bg-paper/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6">
+        <span className="font-semibold tracking-tight">AES Image Lab</span>
+        <nav className="flex gap-1" aria-label="Sections">
+          {TABS.map(tab => (
+            <button
+              key={tab.id}
+              onClick={() => goTo(tab.id)}
+              aria-current={screen === tab.id ? 'page' : undefined}
+              className="rounded-md px-3 py-1.5 text-sm font-medium text-muted hover:text-ink aria-[current]:bg-ink aria-[current]:text-white"
+            >
+              {tab.label}
+            </button>
+          ))}
+        </nav>
       </header>
 
-      <button
-        onClick={runSelfCheck}
-        disabled={running}
-        className="rounded-lg bg-neutral-900 px-4 py-3 font-medium text-white disabled:opacity-50"
-      >
-        {running ? 'Running…' : 'Run engine self-check'}
-      </button>
+      <main className="flex-1 py-8">
+        {screen === 'compare' && <CompareScreen />}
+        {screen === 'encrypt' && <EncryptScreen />}
+        {screen === 'decrypt' && <DecryptScreen />}
+        {screen === 'learn' && <LearnScreen />}
+      </main>
 
-      <ul className="space-y-2">
-        {results.map(result => (
-          <li
-            key={result.mode}
-            data-testid={`check-${result.mode}`}
-            className="flex justify-between rounded-lg border p-3 text-sm"
-          >
-            <span>AES-256-{result.mode}</span>
-            <span>{result.ok ? `✓ round trip · ${result.milliseconds} ms` : '✗ failed'}</span>
-          </li>
-        ))}
-      </ul>
-    </main>
+      <footer className="border-t border-line py-5 text-sm text-muted">
+        SCE 422e course project. Everything runs in your browser: no image, key or passphrase leaves this device.
+      </footer>
+    </div>
   );
 }
