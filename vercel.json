@@ -1,7 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "framework": "angular",
+  "framework": "vite",
   "buildCommand": "npm run build",
-  "outputDirectory": "dist/aes-image-lab/browser",
-  "rewrites": [{ "source": "/((?!.*\\.).*)", "destination": "/index.html" }]
+  "outputDirectory": "dist"
 }

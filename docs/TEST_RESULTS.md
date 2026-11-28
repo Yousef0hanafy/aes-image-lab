@@ -1,6 +1,6 @@
 # Test results
 
-Run with `npm test`. Last run: 28 November 2026 — **31 of 31 passed**.
+Run with `npm test`. Last run: 29 November 2026 — **31 of 31 passed**.
 
 ## 1. AES modes against OpenSSL (`aes-modes.spec.ts`, `ctr-mode.spec.ts`)
 
@@ -36,4 +36,4 @@ Packages produced by the application's own code are decrypted by `interop/decryp
 
 ## 4. Browser check
 
-The production build was run in headless Chrome: the Tux sample was encrypted, downloaded, decrypted in the page, and the downloaded `.aes` file was decrypted by the Python script, for all three modes.
+The production build was opened in headless Chrome and the engine self-check was run through the Web Worker: encrypt → decrypt round trip for ECB, CBC and CTR.

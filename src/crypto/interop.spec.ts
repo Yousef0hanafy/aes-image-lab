@@ -15,7 +15,7 @@ import { hexToBytes, sampleImage } from './testing';
  */
 
 const PYTHON = process.platform === 'win32' ? 'python' : 'python3';
-const RECEIVER = resolve('interop/decrypt_aes_image.py');
+const RECEIVER = resolve('public/interop/decrypt_aes_image.py');
 const PASSPHRASE = 'SCE422e-Interop-Test-2026';
 
 const pythonReady = spawnSync(PYTHON, ['-c', 'import cryptography, PIL']).status === 0;

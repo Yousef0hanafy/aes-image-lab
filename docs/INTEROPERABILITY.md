@@ -31,7 +31,7 @@ The image is decoded into a canvas and flattened onto a white background (so tra
 - **Key:** A cryptographically random 32-byte AES-256 key is created per image encryption.
 - **ECB:** AES-256-ECB with PKCS#7 padding. No IV. This mode leaks repeated 128-bit blocks and is included for the assignment demonstration only.
 - **CBC:** AES-256-CBC with PKCS#7 padding and a fresh random 16-byte IV for each encryption.
-- **CTR:** AES-256-CTR with no padding and a fresh random 16-byte initial counter block. The whole block is one 128-bit big-endian counter, incremented by one per block with carry across all 16 bytes (NIST SP 800-38A; the behaviour of OpenSSL, Python `cryptography`, Java and Web Crypto with `length: 128`). The stock CryptoJS CTR mode only increments the low 32 bits, so the application uses its own counter mode (`src/app/core/crypto/ctr-mode.ts`) to stay standard. **Never reuse a CTR IV/counter with the same AES key.**
+- **CTR:** AES-256-CTR with no padding and a fresh random 16-byte initial counter block. The whole block is one 128-bit big-endian counter, incremented by one per block with carry across all 16 bytes (NIST SP 800-38A; the behaviour of OpenSSL, Python `cryptography`, Java and Web Crypto with `length: 128`). The stock CryptoJS CTR mode only increments the low 32 bits, so the application uses its own counter mode (`src/crypto/ctr-mode.ts`) to stay standard. **Never reuse a CTR IV/counter with the same AES key.**
 
 ## 4. Protecting the AES key
 
@@ -64,11 +64,11 @@ The exact HMAC input is `header_bytes || raw_ciphertext_bytes` (not Base64 ciphe
 
 ```bash
 python -m pip install cryptography pillow
-python interop/decrypt_aes_image.py sender-file.aes --output recovered.png
+python public/interop/decrypt_aes_image.py sender-file.aes --output recovered.png
 # The program prompts for the passphrase.
 ```
 
-A Python reference receiver is included at `interop/decrypt_aes_image.py`. It performs PBKDF2/AES-GCM key unwrapping, HMAC verification, AES mode decryption, SHA-256 verification, and PNG reconstruction. It does not import Angular or CryptoJS.
+A Python reference receiver is included at `public/interop/decrypt_aes_image.py`. It performs PBKDF2/AES-GCM key unwrapping, HMAC verification, AES mode decryption, SHA-256 verification, and PNG reconstruction. It does not import Angular or CryptoJS.
 
 ## 7. Safe sharing
 

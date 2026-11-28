@@ -1,4 +1,4 @@
-import * as CryptoJS from 'crypto-js';
+import CryptoJS from 'crypto-js';
 import { standardCtrMode } from './ctr-mode';
 
 /** The three confidentiality modes required by the course project. */

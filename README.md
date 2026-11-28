@@ -14,13 +14,13 @@ A web application that encrypts and decrypts images with **AES-256** in three mo
 
 ## Run it
 
-Requires Node.js 20.19+, 22.12+ or 24.
+Requires Node.js 20.19+ or 22.12+.
 
 ```bash
 npm install
-npm start        # http://localhost:4200
+npm run dev      # http://localhost:5173
 npm test         # crypto unit tests + app → Python interoperability tests
-npm run build    # production build in dist/aes-image-lab/browser
+npm run build    # production build in dist/
 ```
 
 The interoperability tests need Python with `pip install cryptography pillow`; they are skipped when Python is not available.
@@ -28,27 +28,27 @@ The interoperability tests need Python with `pip install cryptography pillow`; t
 ## Project structure
 
 ```text
-src/app/
-  app.component.*            User interface
-  core/
-    aes-crypto.service.ts    Angular service: sends work to the Web Worker
-    crypto/                  The crypto engine — plain TypeScript, no Angular
-      aes-modes.ts           AES-256 in ECB / CBC / CTR (CryptoJS)
-      ctr-mode.ts            Standard 128-bit counter for CTR
-      key-envelope.ts        Passphrase → PBKDF2 → AES-GCM wrapping of the key
-      package-format.ts      The .aes file: fields, validation, HMAC input
-      package-auth.ts        HKDF + HMAC-SHA256 (encrypt-then-MAC)
-      image-package.ts       encryptImage() / decryptImage(): the full flow
-      crypto.worker.ts       Runs the engine off the main thread
-      bytes.ts               Base64, hex, random bytes, SHA-256
-      *.spec.ts              Tests
-interop/
-  decrypt_aes_image.py       Independent Python receiver
-public/samples/              The two images from the assignment
+src/
+  main.tsx                   React entry point
+  App.tsx                    User interface
+  crypto/                    The crypto engine: plain TypeScript, no React
+    image-package.ts         encryptImage() / decryptImage(): the full flow
+    aes-modes.ts             AES-256 in ECB / CBC / CTR (CryptoJS)
+    ctr-mode.ts              Standard 128-bit counter for CTR
+    key-envelope.ts          Passphrase → PBKDF2 → AES-GCM wrapping of the key
+    package-format.ts        The .aes file: fields, validation, HMAC input
+    package-auth.ts          HKDF + HMAC-SHA256 (encrypt-then-MAC)
+    bytes.ts                 Base64, hex, random bytes, SHA-256
+    client.ts                What the UI calls; forwards work to the worker
+    crypto.worker.ts         Runs the engine off the main thread
+    *.spec.ts                Tests
+public/
+  samples/                   The two images from the assignment
+  interop/decrypt_aes_image.py   Independent Python receiver
 docs/                        File format, test results, report material
 ```
 
-**Where to start reading:** `core/crypto/image-package.ts` shows the whole encryption and decryption flow in about 100 lines; each step lives in its own small file.
+**Where to start reading:** `src/crypto/image-package.ts` shows the whole encryption and decryption flow in about 100 lines; each step lives in its own small file.
 
 ## How one image is encrypted
 
@@ -69,14 +69,14 @@ docs/                        File format, test results, report material
 
 - **CryptoJS 4.2.0** — the AES block cipher and the ECB / CBC / CTR modes.
 - **Web Crypto API** (built into the browser) — random numbers, SHA-256, PBKDF2, AES-GCM key wrapping, HKDF, HMAC.
-- **Angular 21** — the user interface.
+- **React 19 + Vite + TypeScript + Tailwind CSS** — the user interface.
 - **Python `cryptography` + Pillow** — the independent receiver.
 
 ## Decrypt with Python
 
 ```bash
 python -m pip install cryptography pillow
-python interop/decrypt_aes_image.py image-cbc.aes --output recovered.png
+python public/interop/decrypt_aes_image.py image-cbc.aes --output recovered.png
 ```
 
 The exact file format is documented in [`docs/INTEROPERABILITY.md`](docs/INTEROPERABILITY.md).
