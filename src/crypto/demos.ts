@@ -28,6 +28,8 @@ export interface TamperResult {
   pixels: Uint8Array;
   /** How many recovered bytes differ from the true image. */
   damagedBytes: number;
+  /** Index of the first wrong byte in the recovered pixels. */
+  firstDamagedByte: number;
   /** Position in the ciphertext of the bit that was flipped. */
   flippedByteIndex: number;
 }
@@ -46,17 +48,20 @@ export async function tamperWithPackage(packageJson: string, passphrase: string)
     const flippedByteIndex = middleBlock * AES_BLOCK_BYTES;
 
     const tampered = ciphertext.slice();
-    tampered[flippedByteIndex] ^= 0x01;
+    tampered[flippedByteIndex] ^= 0x80; // the top bit, so the effect is visible to the eye
 
     const accepted = await verifyPackage(dataKey, buildMacInput(container, tampered), container.authentication.tagB64);
     const original = aesDecrypt(container.mode, dataKey, iv, ciphertext);
     const pixels = aesDecrypt(container.mode, dataKey, iv, tampered);
 
     let damagedBytes = 0;
+    let firstDamagedByte = -1;
     for (let index = 0; index < original.length; index++) {
-      if (original[index] !== pixels[index]) damagedBytes++;
+      if (original[index] === pixels[index]) continue;
+      damagedBytes++;
+      if (firstDamagedByte < 0) firstDamagedByte = index;
     }
-    return { rejectedByHmac: !accepted, pixels, damagedBytes, flippedByteIndex };
+    return { rejectedByHmac: !accepted, pixels, damagedBytes, firstDamagedByte, flippedByteIndex };
   } finally {
     dataKey.fill(0);
   }

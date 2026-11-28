@@ -13,8 +13,11 @@ interface Props {
 
 const WIDTH = 360;
 const DEFAULT_BLOCK = 52;
-const IDLE = '#c3cedb';
-const DONE = '#14213d';
+// Theme colours, so the diagram follows light and dark mode.
+const IDLE = 'var(--color-line)';
+const DONE = 'var(--color-ink)';
+const SURFACE = 'var(--color-surface)';
+const MUTED = 'var(--color-muted)';
 
 /**
  * Draws a mode's circuit. Everything is visible from the start as a faint
@@ -40,7 +43,7 @@ export function ModeDiagram({ diagram, step, color, selectedId, onSelect }: Prop
 
         {/* One key feeds every AES box. */}
         <path d={`M8 ${diagram.keyRailY}H${WIDTH - 40}`} stroke={IDLE} strokeWidth="1" strokeDasharray="2 3" />
-        <text x="8" y={diagram.keyRailY - 5} fontSize="9" fill="#5b6b82">
+        <text x="8" y={diagram.keyRailY - 5} fontSize="9" fill={MUTED}>
           key
         </text>
 
@@ -112,7 +115,7 @@ function Node({ node, reached, live, selected, color, onSelect }: NodeProps) {
           width="60"
           height="30"
           rx="4"
-          fill={reached ? color : '#ffffff'}
+          fill={reached ? color : SURFACE}
           stroke={outline}
           strokeWidth={selected ? 3 : 1.5}
         />
@@ -122,7 +125,7 @@ function Node({ node, reached, live, selected, color, onSelect }: NodeProps) {
           textAnchor="middle"
           fontSize="11"
           fontWeight="600"
-          fill={reached ? '#ffffff' : '#9aa7b8'}
+          fill={reached ? SURFACE : MUTED}
         >
           AES
         </text>
@@ -133,7 +136,7 @@ function Node({ node, reached, live, selected, color, onSelect }: NodeProps) {
   if (node.kind === 'xor') {
     return (
       <g {...common}>
-        <circle cx={node.x} cy={node.y} r="11" fill="#ffffff" stroke={outline} strokeWidth={selected ? 3 : 1.5} />
+        <circle cx={node.x} cy={node.y} r="11" fill={SURFACE} stroke={outline} strokeWidth={selected ? 3 : 1.5} />
         <path
           d={`M${node.x - 6} ${node.y}H${node.x + 6}M${node.x} ${node.y - 6}V${node.y + 6}`}
           stroke={outline}
@@ -155,7 +158,7 @@ function Node({ node, reached, live, selected, color, onSelect }: NodeProps) {
         textAnchor="middle"
         fontSize="9.5"
         fontWeight="500"
-        fill={reached ? DONE : '#9aa7b8'}
+        fill={reached ? DONE : MUTED}
       >
         {node.label}
       </text>
@@ -168,7 +171,7 @@ function Node({ node, reached, live, selected, color, onSelect }: NodeProps) {
             width={cell}
             height={cell}
             fill={byteColor(byte)}
-            stroke="#dfe5ec"
+            stroke={IDLE}
             strokeWidth="0.5"
           />
         ))}

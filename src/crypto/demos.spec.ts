@@ -26,6 +26,7 @@ describe('tamper experiment', () => {
       expect(result.rejectedByHmac).toBe(true);
       expect(result.damagedBytes).toBeGreaterThanOrEqual(minimum);
       expect(result.damagedBytes).toBeLessThanOrEqual(maximum);
+      expect(result.firstDamagedByte).toBeGreaterThan(0);
     });
   }
 });

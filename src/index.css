@@ -23,6 +23,21 @@
   --color-bad: #b3261e;
 }
 
+/* Dark theme: the same tokens with different values. Set by the header toggle. */
+[data-theme='dark'] {
+  --color-paper: #0e1524;
+  --color-surface: #172135;
+  --color-ink: #e9eef6;
+  --color-muted: #9dabc0;
+  --color-line: #2c3a53;
+  --color-cobalt: #86a8ff;
+  --color-ecb: #f0a640;
+  --color-cbc: #41c7c9;
+  --color-ctr: #ab90f7;
+  --color-ok: #52c891;
+  --color-bad: #ff8f85;
+}
+
 body {
   background: var(--color-paper);
   color: var(--color-ink);

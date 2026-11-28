@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { DamageZoom } from '../components/DamageZoom';
 import { PassphraseField } from '../components/PassphraseField';
 import { PixelView } from '../components/PixelView';
 import { Button, CopyButton, Notice, Panel } from '../components/ui';
@@ -235,30 +236,29 @@ function TamperTest({ file, passphrase, result }: ToolProps) {
       </Button>
 
       {outcome && (
-        <div className="grid gap-4 sm:grid-cols-[minmax(0,12rem)_1fr]">
-          <PixelView
-            bytes={outcome.pixels}
+        <div className="space-y-4">
+          <p className={outcome.rejectedByHmac ? 'text-sm font-medium text-ok' : 'text-sm font-medium text-bad'}>
+            {outcome.rejectedByHmac
+              ? 'Rejected: the HMAC tag no longer matches, so the lab refuses this file.'
+              : 'Not detected.'}
+          </p>
+          <p className="max-w-2xl text-sm leading-6">
+            Without that check AES would have returned a picture with{' '}
+            <strong>
+              {outcome.damagedBytes} wrong {outcome.damagedBytes === 1 ? 'byte' : 'bytes'}
+            </strong>{' '}
+            and no warning. {explanation} The changed pixels are outlined in red:
+          </p>
+          <DamageZoom
+            original={result.pixels}
+            tampered={outcome.pixels}
             width={image.width}
             height={image.height}
-            label="Image decrypted from tampered ciphertext"
+            firstDamagedByte={outcome.firstDamagedByte}
           />
-          <div className="space-y-2 text-sm leading-6">
-            <p className={outcome.rejectedByHmac ? 'font-medium text-ok' : 'font-medium text-bad'}>
-              {outcome.rejectedByHmac
-                ? 'Rejected: the HMAC tag no longer matches, so the lab refuses this file.'
-                : 'Not detected.'}
-            </p>
-            <p>
-              Without that check AES would have returned the picture on the left with{' '}
-              <strong>
-                {outcome.damagedBytes} wrong {outcome.damagedBytes === 1 ? 'byte' : 'bytes'}
-              </strong>{' '}
-              and no warning. {explanation}
-            </p>
-            <p className="font-mono text-xs text-muted">
-              Flipped bit 0 of ciphertext byte {outcome.flippedByteIndex.toLocaleString()}
-            </p>
-          </div>
+          <p className="font-mono text-xs text-muted">
+            Flipped the top bit of ciphertext byte {outcome.flippedByteIndex.toLocaleString()}
+          </p>
         </div>
       )}
     </Panel>
@@ -325,8 +325,8 @@ function OtherTools({ file, passphrase, result }: ToolProps) {
 function Command({ text }: { text: string }) {
   return (
     <div className="flex items-start justify-between gap-3 rounded-md bg-ink px-3 py-2.5">
-      <code className="font-mono text-xs leading-5 break-all text-white">{text}</code>
-      <span className="rounded bg-white px-2 py-0.5">
+      <code className="font-mono text-xs leading-5 break-all text-paper">{text}</code>
+      <span className="rounded bg-surface px-2 py-0.5">
         <CopyButton value={text} />
       </span>
     </div>

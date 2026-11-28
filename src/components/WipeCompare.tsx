@@ -42,10 +42,10 @@ export function WipeCompare({ original, encrypted, width, height, encryptedLabel
         aria-label={encryptedLabel}
       />
 
-      <span className="absolute top-2 left-2 rounded bg-white/90 px-2 py-0.5 text-xs font-semibold" style={{ color }}>
+      <span className="absolute top-2 left-2 rounded bg-surface/90 px-2 py-0.5 text-xs font-semibold" style={{ color }}>
         {encryptedLabel}
       </span>
-      <span className="absolute top-2 right-2 rounded bg-white/90 px-2 py-0.5 text-xs font-semibold">Original</span>
+      <span className="absolute top-2 right-2 rounded bg-surface/90 px-2 py-0.5 text-xs font-semibold">Original</span>
 
       <div
         className="pointer-events-none absolute inset-y-0 w-0.5"

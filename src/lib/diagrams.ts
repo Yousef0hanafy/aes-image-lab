@@ -133,6 +133,7 @@ function buildCbc(trace: BlockTrace[]): Diagram {
         x,
         y: rows.cipher,
         label: `Ciphertext ${n}`,
+        labelBelow: true,
         value: block.ciphertext,
         step: encryptStep
       }

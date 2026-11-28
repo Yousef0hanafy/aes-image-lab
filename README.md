@@ -8,7 +8,7 @@ A web application that encrypts and decrypts images with **AES-256** in three mo
 - **Compare** — the same picture under ECB, CBC and CTR side by side, with entropy, repeated-block count and a histogram for each. ECB visibly leaks the outline.
 - **Encrypt** — pick a mode, see and edit the IV (CBC) or initial counter (CTR), set a passphrase, and download the **encrypted image**: a PNG whose pixels are the ciphertext. The same data is also available as a `.aes` text file.
 - **Decrypt** — select the encrypted image (or the `.aes` file) and enter the passphrase. The file is verified (HMAC-SHA256) before it is decrypted and the result is checked against the original SHA-256.
-- **Tamper test** — flips one ciphertext bit to show that the HMAC rejects it, and what each mode would have returned without that check.
+- **Tamper test** — flips one ciphertext bit to show that the HMAC rejects it, with a magnified view of the pixels each mode would have returned wrong.
 - **Decrypt without this app** — an independent Python script, or a generated `openssl` command.
 - **How it works** — a step-by-step view of each mode using the real first blocks of the chosen picture.
 
@@ -23,6 +23,7 @@ npm install
 npm run dev      # http://localhost:5173
 npm test         # crypto unit tests + app → Python interoperability tests
 npm run build    # production build in dist/
+npm run listing  # regenerate docs/PROGRAM_LISTING.md from the source
 ```
 
 The interoperability tests need Python with `pip install cryptography pillow`; they are skipped when Python is not available.
@@ -60,7 +61,7 @@ src/
 public/
   samples/                   The two images from the assignment
   interop/decrypt_aes_image.py   Independent Python receiver
-docs/                        File format, test results, report material
+docs/                        Report, demo script, file format, test results, program listing
 ```
 
 **Where to start reading:** `src/crypto/image-package.ts` shows the whole encryption and decryption flow in about 100 lines; each step lives in its own small file.

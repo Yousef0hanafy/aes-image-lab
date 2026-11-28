@@ -1,56 +1,51 @@
-# SCE 422e — Live Demonstration Script
+# Demonstration script (about 6 minutes)
 
-## Before the presentation
+## Before
 
-- Install dependencies and run `npm start`.
-- Prepare both exact images supplied by the instructor.
-- Keep a clean copy of each image for the live tests.
-- Prepare a folder for the `.aes` packages and key text files.
-- Open the application in a modern browser on `http://localhost:4200`.
-- Take actual screenshots for each of the two images and three modes.
+- Open the deployed site, or run `npm install` then `npm run dev`.
+- Have Python ready with `pip install cryptography pillow` and the script from the Decrypt screen.
+- Agree who presents which part.
 
-## Suggested 5–7 minute demonstration
+## Steps
 
-1. **Introduce the system.** Explain that the Angular frontend reads the original image bytes in the browser and uses CryptoJS for AES-256.
-2. **Generate the key.** Point out that 32 random bytes produce a 256-bit key. Save the key file separately.
-3. **Encrypt image 1 with ECB.** Explain that ECB has no IV and can reveal repeated-block patterns. Download the `.aes` package.
-4. **Encrypt the same image with CBC.** Point out the random 16-byte IV and PKCS#7 padding.
-5. **Encrypt the same image with CTR.** Explain the counter-generated keystream and the absence of block padding.
-6. **Show the ciphertext preview.** Clarify that it is a visualization derived from ciphertext bytes, while the `.aes` file stores the actual encrypted payload.
-7. **Decrypt the package.** Use the correct key and show the recovered image and SHA-256 verification status.
-8. **Demonstrate key failure.** Optionally enter a deliberately incorrect key and show that digest verification rejects the result. Do not lose the correct key.
-9. **Repeat with image 2.** Show that the process works for both required test images.
-10. **Conclude.** Summarize the difference between ECB, CBC, and CTR, and explain why ECB is not recommended for real data.
+1. **Compare (1 min).** Tux is loaded. Drag the divider: in ECB the penguin is still there. Click CBC, then CTR: noise. Read the numbers: 57.4% of blocks repeat in the original and still repeat in ECB; 0% in CBC and CTR. Switch to Alice to show it is not special to one picture.
+2. **How it works (1.5 min).** ECB: press Play. Plaintext 1 and 2 are both white, and ciphertext 1 and 2 come out identical. CBC: step through and point at the wire from ciphertext 1 to block 2. CTR: the counters differ only in the last byte; AES never touches the picture.
+3. **Encrypt (1 min).** Choose CBC. Point at the IV and press "New random value". Press Generate for the passphrase. Encrypt. Open "What is inside the file": the IV, the encrypted key, the HMAC tag. Download the encrypted image and open it in the system image viewer.
+4. **Decrypt (1 min).** Drop the encrypted image on the Decrypt screen, paste the passphrase, decrypt. Read the three checks. Then type a wrong passphrase to show the rejection.
+5. **Tamper test (45 s).** Press "Flip one bit and decrypt". The file is rejected, and the magnified view shows the pixels that would have been wrong.
+6. **Another tool (45 s).** Run the Python command shown on the page on the same file. It prints HMAC VERIFIED and SHA-256 MATCHED and writes the image.
 
-## Suggested questions and answers
+## Questions to expect
 
-**Q: Why is AES called symmetric encryption?**  
-A: The same secret key is used for encryption and decryption.
+**Why does only the passphrase have to be entered to decrypt? CBC and CTR need more.**
+They do: CBC needs the IV and CTR the initial counter. Neither is secret, so they are stored in the file and read automatically. The only secret is the key, and the key is unlocked by the passphrase.
 
-**Q: What is the AES block size?**  
-A: 128 bits (16 bytes), regardless of whether the key is 128, 192, or 256 bits.
+**Where is the key?**
+Inside the file, encrypted with AES-256-GCM under a key derived from the passphrase by PBKDF2 (600,000 iterations). The raw key is never written anywhere.
 
-**Q: Why is the key 32 bytes?**  
-A: AES-256 uses a 256-bit key, and 256 / 8 = 32 bytes.
+**Why is the penguin visible in ECB? Is the encryption broken?**
+No. Each block is correctly encrypted, but equal plaintext blocks give equal ciphertext blocks, so the layout of equal areas survives. That is a property of the mode, not of AES.
 
-**Q: What is an IV? Is it a key?**  
-A: No. An initialization vector is a value used by a mode such as CBC or CTR. It is not secret, but it must meet the mode's uniqueness/unpredictability requirements.
+**Is the picture shown the real ciphertext?**
+Yes. The pixels of the encrypted PNG are the ciphertext bytes, three per pixel. That same file is what gets decrypted.
 
-**Q: Why does ECB not need an IV?**  
-A: Every block is encrypted independently, so ECB does not chain blocks or use an IV. That independent processing leaks repeated-block patterns.
+**Why is the ECB file smaller?**
+PNG compresses repeated data. ECB ciphertext repeats; CBC and CTR ciphertext does not.
 
-**Q: Why do CBC and ECB need padding here?**  
-A: AES processes 16-byte blocks. PKCS#7 completes the final block when the input length is not a multiple of 16 bytes. CTR behaves like a stream mode and does not require padding.
+**What is the IV for, if it is not secret?**
+It makes the first block different every time, so encrypting the same image twice with the same key gives different ciphertext. It must be new for each encryption.
 
-**Q: Why can the encrypted image not be opened normally?**  
-A: Ciphertext bytes are not encoded according to an image format such as PNG or JPEG. The app maps ciphertext bytes to RGB pixels only to create a separate visual representation.
+**Why no padding in CTR?**
+CTR XORs the data with a keystream, so it can stop at any byte. ECB and CBC work on whole 16-byte blocks and must pad the last one.
 
-**Q: How do you know decryption recovered the original image?**  
-A: The app compares the SHA-256 digest and byte length of the recovered byte sequence with the values recorded before encryption.
+**Which key size, and how many rounds?**
+256-bit key, 14 rounds. The block size is 128 bits for every AES key size.
 
-**Q: Does SHA-256 make CBC or CTR authenticated encryption?**  
-A: No. The digest in this project is an educational integrity check. It is not a MAC and does not authenticate untrusted ciphertext metadata. Production applications should use authenticated encryption such as AES-GCM.
+**Why HMAC as well?**
+These three modes do not detect modification. Without HMAC a changed file decrypts silently to a wrong picture; the tamper test shows exactly that.
 
-## Team presentation split
+**Why CryptoJS and Web Crypto together?**
+Web Crypto has no ECB mode, and the assignment needs ECB. CryptoJS provides the three modes; Web Crypto provides the secure random numbers, hashing and key protection.
 
-Each student should explain their actual contribution, show the relevant code, and be ready to answer one or two questions. Update the report's group table so that responsibilities match the work actually completed by the team.
+**Can someone decrypt it without your website?**
+Yes: the Python script, or the `openssl` command the page generates. The format is documented in `docs/INTEROPERABILITY.md`.

@@ -2,6 +2,7 @@ import { CompareScreen } from './screens/CompareScreen';
 import { DecryptScreen } from './screens/DecryptScreen';
 import { EncryptScreen } from './screens/EncryptScreen';
 import { LearnScreen } from './screens/LearnScreen';
+import { useTheme } from './lib/theme';
 import { LabProvider, useLab, type Screen } from './state/LabContext';
 
 const TABS: { id: Screen; label: string }[] = [
@@ -21,6 +22,7 @@ export function App() {
 
 function Layout() {
   const { screen, goTo } = useLab();
+  const { theme, toggleTheme } = useTheme();
 
   return (
     <div className="mx-auto flex min-h-dvh max-w-6xl flex-col px-4 sm:px-6">
@@ -32,11 +34,18 @@ function Layout() {
               key={tab.id}
               onClick={() => goTo(tab.id)}
               aria-current={screen === tab.id ? 'page' : undefined}
-              className="rounded-md px-3 py-1.5 text-sm font-medium text-muted hover:text-ink aria-[current]:bg-ink aria-[current]:text-white"
+              className="rounded-md px-3 py-1.5 text-sm font-medium text-muted hover:text-ink aria-[current]:bg-ink aria-[current]:text-paper"
             >
               {tab.label}
             </button>
           ))}
+          <button
+            onClick={toggleTheme}
+            aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+            className="ml-1 rounded-md px-2.5 py-1.5 text-sm text-muted hover:text-ink"
+          >
+            {theme === 'dark' ? 'Light' : 'Dark'}
+          </button>
         </nav>
       </header>
 
