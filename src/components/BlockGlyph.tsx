@@ -23,7 +23,7 @@ export function BlockGlyph({ block }: { block: Uint8Array }) {
 }
 
 /** 0x00 is dark, 0xff is white, and the hue walks around the colour wheel in between. */
-function byteColor(byte: number): string {
+export function byteColor(byte: number): string {
   if (byte === 0xff) return '#ffffff';
   return `hsl(${Math.round((byte / 255) * 320)} 65% ${22 + Math.round((byte / 255) * 55)}%)`;
 }

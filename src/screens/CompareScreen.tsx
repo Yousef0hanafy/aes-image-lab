@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Histogram } from '../components/Histogram';
 import { ImagePicker } from '../components/ImagePicker';
 import { PixelView } from '../components/PixelView';
+import { WipeCompare } from '../components/WipeCompare';
 import { AES_MODES, cryptoWorker, type AesMode, type ByteStats } from '../crypto';
 import type { LoadedImage } from '../lib/image';
 import { MODE_INFO } from '../lib/modes';
@@ -10,46 +11,57 @@ import { useLab } from '../state/LabContext';
 type View = { bytes: Uint8Array; stats: ByteStats };
 type Views = Partial<Record<'original' | AesMode, View>>;
 
-/** The same picture under all three modes, side by side, with the numbers that explain the difference. */
+/** The same picture under all three modes, with the numbers that explain the difference. */
 export function CompareScreen() {
   const { image } = useLab();
   const views = useModeViews(image);
+  const [mode, setMode] = useState<AesMode>('ECB');
 
   return (
     <div className="space-y-6">
       <header className="max-w-2xl space-y-2">
         <h1 className="text-3xl font-semibold tracking-tight">One picture, three AES modes</h1>
         <p className="text-muted">
-          The same key size and the same cipher, yet one of these still shows the picture. Each panel draws the
-          encrypted bytes as if they were pixels.
+          Same cipher, same key size, yet one mode still shows the picture. Drag the divider across the image, then
+          switch modes.
         </p>
       </header>
 
       <ImagePicker />
 
       {image && (
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <ComparePanel
-            title="Original"
-            subtitle="The pixels before encryption"
-            colorClass="text-ink"
-            view={views.original}
-            image={image}
+        <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,26rem)_1fr]">
+          <WipeCompare
+            original={image.pixels}
+            encrypted={views[mode]?.bytes ?? null}
+            width={image.width}
+            height={image.height}
+            encryptedLabel={`${mode} ciphertext`}
+            color={MODE_INFO[mode].color}
           />
-          {AES_MODES.map(mode => (
-            <ComparePanel
-              key={mode}
-              title={mode}
-              subtitle={MODE_INFO[mode].fullName}
-              colorClass={MODE_INFO[mode].text}
-              view={views[mode]}
-              image={image}
-            />
-          ))}
+
+          <div className="space-y-3">
+            <div
+              className="grid gap-3 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3"
+              role="radiogroup"
+              aria-label="Mode shown in the viewer"
+            >
+              {AES_MODES.map(option => (
+                <ModeCard
+                  key={option}
+                  mode={option}
+                  selected={mode === option}
+                  view={views[option]}
+                  image={image}
+                  onSelect={() => setMode(option)}
+                />
+              ))}
+            </div>
+            {views.original && <OriginalStats stats={views.original.stats} />}
+            {views.original && views.ECB && <Verdict original={views.original.stats} ecb={views.ECB.stats} />}
+          </div>
         </div>
       )}
-
-      {views.original && views.ECB && <Verdict original={views.original.stats} ecb={views.ECB.stats} />}
     </div>
   );
 }
@@ -80,41 +92,60 @@ function useModeViews(image: LoadedImage | null): Views {
   return views;
 }
 
-interface PanelProps {
-  title: string;
-  subtitle: string;
-  colorClass: string;
+interface ModeCardProps {
+  mode: AesMode;
+  selected: boolean;
   view: View | undefined;
   image: LoadedImage;
+  onSelect: () => void;
 }
 
-function ComparePanel({ title, subtitle, colorClass, view, image }: PanelProps) {
+/** A mode's thumbnail and statistics. Selecting it shows that mode in the big viewer. */
+function ModeCard({ mode, selected, view, image, onSelect }: ModeCardProps) {
+  const info = MODE_INFO[mode];
   const stats = view?.stats;
   return (
-    <article className="rounded-lg border border-line bg-surface p-3" data-testid={`panel-${title}`}>
-      <h2 className={`text-lg font-semibold ${colorClass}`}>{title}</h2>
-      <p className="mb-3 text-xs text-muted">{subtitle}</p>
-      <PixelView
-        bytes={view?.bytes ?? null}
-        width={image.width}
-        height={image.height}
-        label={`${title} view of ${image.name}`}
-      />
-      <dl className="mt-3 space-y-1 text-sm">
-        <Stat label="Entropy" value={stats ? `${stats.entropyBitsPerByte.toFixed(2)} of 8 bits` : '…'} />
+    <button
+      role="radio"
+      aria-checked={selected}
+      onClick={onSelect}
+      data-testid={`panel-${mode}`}
+      className={`rounded-lg border bg-surface p-3 text-left transition-colors ${selected ? `${info.border} ring-1 ring-current ${info.text}` : 'border-line hover:border-muted'}`}
+    >
+      <span className="flex items-center gap-3">
+        <span className="w-14 shrink-0">
+          <PixelView bytes={view?.bytes ?? null} width={image.width} height={image.height} label="" />
+        </span>
+        <span>
+          <span className={`block text-lg font-semibold ${info.text}`}>{mode}</span>
+          <span className="block text-xs text-muted">{info.fullName}</span>
+        </span>
+      </span>
+      <span className="mt-3 block space-y-1 text-sm text-ink">
+        <Stat label="Entropy" value={stats ? `${stats.entropyBitsPerByte.toFixed(2)} / 8` : '…'} />
         <Stat label="Repeated blocks" value={stats ? formatPercent(stats.repeatedBlockRatio) : '…'} />
-      </dl>
-      <div className="mt-2">{stats && <Histogram counts={stats.histogram} colorClass={colorClass} />}</div>
-    </article>
+      </span>
+      <span className="mt-2 block">{stats && <Histogram counts={stats.histogram} colorClass={info.text} />}</span>
+    </button>
   );
 }
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex flex-col justify-between gap-x-2 sm:flex-row">
-      <dt className="text-muted">{label}</dt>
-      <dd className="font-mono text-xs leading-5">{value}</dd>
-    </div>
+    <span className="flex justify-between gap-2">
+      <span className="text-muted">{label}</span>
+      <span className="font-mono text-xs leading-5">{value}</span>
+    </span>
+  );
+}
+
+function OriginalStats({ stats }: { stats: ByteStats }) {
+  return (
+    <p className="text-sm text-muted" data-testid="panel-Original">
+      Original picture: entropy <span className="font-mono text-ink">{stats.entropyBitsPerByte.toFixed(2)} / 8</span>{' '}
+      bits per byte, <span className="font-mono text-ink">{formatPercent(stats.repeatedBlockRatio)}</span> repeated
+      16-byte blocks. Random data scores 8 and 0%.
+    </p>
   );
 }
 
@@ -122,11 +153,11 @@ function Stat({ label, value }: { label: string; value: string }) {
 function Verdict({ original, ecb }: { original: ByteStats; ecb: ByteStats }) {
   const leaks = ecb.repeatedBlockRatio > 0.05;
   return (
-    <p className="max-w-2xl rounded-lg border-l-4 border-ecb bg-surface p-4 text-sm leading-6">
+    <p className="rounded-lg border-l-4 border-ecb bg-surface p-4 text-sm leading-6">
       {leaks ? (
         <>
           <strong>ECB leaks the outline.</strong> {formatPercent(original.repeatedBlockRatio)} of this picture&rsquo;s
-          16-byte blocks are copies of another block, and ECB turns equal blocks into equal ciphertext, so{' '}
+          blocks are copies of another block. ECB turns equal blocks into equal ciphertext, so{' '}
           {formatPercent(ecb.repeatedBlockRatio)} still repeat after encryption. CBC and CTR leave none.
         </>
       ) : (

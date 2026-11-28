@@ -6,8 +6,8 @@ A web application that encrypts and decrypts images with **AES-256** in three mo
 ## What it does
 
 - **Compare** — the same picture under ECB, CBC and CTR side by side, with entropy, repeated-block count and a histogram for each. ECB visibly leaks the outline.
-- **Encrypt** — pick a mode, see and edit the IV (CBC) or initial counter (CTR), set a passphrase, download one portable `.aes` file.
-- **Decrypt** — open a `.aes` file with the passphrase. The file is verified (HMAC-SHA256) before it is decrypted and the result is checked against the original SHA-256.
+- **Encrypt** — pick a mode, see and edit the IV (CBC) or initial counter (CTR), set a passphrase, and download the **encrypted image**: a PNG whose pixels are the ciphertext. The same data is also available as a `.aes` text file.
+- **Decrypt** — select the encrypted image (or the `.aes` file) and enter the passphrase. The file is verified (HMAC-SHA256) before it is decrypted and the result is checked against the original SHA-256.
 - **Tamper test** — flips one ciphertext bit to show that the HMAC rejects it, and what each mode would have returned without that check.
 - **Decrypt without this app** — an independent Python script, or a generated `openssl` command.
 - **How it works** — a step-by-step view of each mode using the real first blocks of the chosen picture.
@@ -47,6 +47,8 @@ src/
     key-envelope.ts          Passphrase → PBKDF2 → AES-GCM wrapping of the key
     package-format.ts        The .aes file: fields, validation, HMAC input
     package-auth.ts          HKDF + HMAC-SHA256 (encrypt-then-MAC)
+    png.ts                   Small PNG reader/writer (exact bytes, no canvas)
+    cipher-image.ts          The encrypted image as a PNG: pixels = ciphertext
     demos.ts                 Mode previews, tamper experiment, OpenSSL export
     stats.ts                 Entropy, histogram, repeated blocks
     trace.ts                 Step-by-step values for "How it works"
@@ -70,7 +72,7 @@ docs/                        File format, test results, report material
 3. The pixels are encrypted with AES-256 in the selected mode.
 4. The key is wrapped with the passphrase: PBKDF2-HMAC-SHA256 (600,000 iterations) → AES-256-GCM.
 5. An HMAC-SHA256 tag is computed over the header and ciphertext.
-6. Everything except the passphrase is written to the `.aes` file.
+6. Everything except the passphrase is written to the output file. In the PNG form the ciphertext becomes the pixels and the other fields go in a PNG text chunk; the `.aes` form is one JSON file.
 
 | Mode | IV / counter | Padding | Note |
 |---|---|---|---|
@@ -89,7 +91,7 @@ docs/                        File format, test results, report material
 
 ```bash
 python -m pip install cryptography pillow
-python public/interop/decrypt_aes_image.py image-cbc.aes --output recovered.png
+python public/interop/decrypt_aes_image.py image-cbc.encrypted.png --output recovered.png
 ```
 
 The exact file format is documented in [`docs/INTEROPERABILITY.md`](docs/INTEROPERABILITY.md).
@@ -98,6 +100,7 @@ The exact file format is documented in [`docs/INTEROPERABILITY.md`](docs/INTEROP
 
 - The app re-encodes the recovered picture as PNG from its pixels; it does not keep the original file's compression or EXIF data.
 - Images up to 12 megapixels.
+- The encrypted PNG must be sent as a file. Apps that recompress pictures (chat-app photos, screenshots) change the pixels, and the integrity check then rejects it.
 - ECB, CBC and CTR do not authenticate data by themselves; the HMAC is what detects tampering.
 
 ## References

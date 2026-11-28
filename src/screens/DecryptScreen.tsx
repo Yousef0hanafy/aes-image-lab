@@ -5,6 +5,7 @@ import { Button, CopyButton, Notice, Panel } from '../components/ui';
 import {
   MIN_PASSPHRASE_LENGTH,
   cryptoWorker,
+  isPng,
   parsePackage,
   type AesPackage,
   type DecryptionResult,
@@ -22,6 +23,21 @@ export function DecryptScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [result, setResult] = useState<DecryptionResult | null>(null);
+
+  const [fileError, setFileError] = useState('');
+
+  /** Accepts the encrypted PNG or the .aes package; both become the same package text. */
+  async function openFile(file: File) {
+    setFileError('');
+    try {
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      const json = isPng(bytes) ? await cryptoWorker.pngToPackage(bytes) : new TextDecoder().decode(bytes);
+      setPackageFile({ fileName: file.name, json });
+    } catch (problem) {
+      setPackageFile(null);
+      setFileError(problem instanceof Error ? problem.message : 'Could not read that file.');
+    }
+  }
 
   // Reading the header needs no passphrase: mode, IV and size are public.
   const parsed = useMemo(() => readPackage(packageFile), [packageFile]);
@@ -47,29 +63,15 @@ export function DecryptScreen() {
   return (
     <div className="space-y-6">
       <header className="max-w-2xl space-y-2">
-        <h1 className="text-3xl font-semibold tracking-tight">Decrypt a file</h1>
+        <h1 className="text-3xl font-semibold tracking-tight">Decrypt an image</h1>
         <p className="text-muted">
           The mode, IV and image size are read from the file. You only supply the passphrase; it unlocks the AES key.
         </p>
       </header>
 
       <Panel className="space-y-5">
-        <label className="block cursor-pointer rounded-md border border-dashed border-muted p-5 text-center hover:border-ink focus-within:outline-2 focus-within:outline-cobalt">
-          <span className="font-medium">{packageFile ? packageFile.fileName : 'Choose a .aes file'}</span>
-          <span className="mt-1 block text-sm text-muted">
-            {packageFile ? 'Choose a different file' : 'Made by this lab or by anyone following the file format'}
-          </span>
-          <input
-            type="file"
-            accept=".aes,application/json"
-            className="sr-only"
-            onChange={async event => {
-              const file = event.target.files?.[0];
-              event.target.value = '';
-              if (file) setPackageFile({ fileName: file.name, json: await file.text() });
-            }}
-          />
-        </label>
+        <FileDrop current={packageFile?.fileName} onFile={openFile} />
+        {fileError && <Notice kind="error">{fileError}</Notice>}
 
         {parsed.error && <Notice kind="error">{parsed.error}</Notice>}
 
@@ -108,6 +110,42 @@ export function DecryptScreen() {
         </>
       )}
     </div>
+  );
+}
+
+/** Click to choose a file, or drag one onto the box. */
+function FileDrop({ current, onFile }: { current: string | undefined; onFile: (file: File) => void }) {
+  const [dragging, setDragging] = useState(false);
+  return (
+    <label
+      onDragOver={event => {
+        event.preventDefault();
+        setDragging(true);
+      }}
+      onDragLeave={() => setDragging(false)}
+      onDrop={event => {
+        event.preventDefault();
+        setDragging(false);
+        const file = event.dataTransfer.files[0];
+        if (file) onFile(file);
+      }}
+      className={`block cursor-pointer rounded-md border border-dashed p-6 text-center focus-within:outline-2 focus-within:outline-cobalt ${dragging ? 'border-cobalt bg-paper' : 'border-muted hover:border-ink'}`}
+    >
+      <span className="font-medium">{current ?? 'Choose the encrypted image'}</span>
+      <span className="mt-1 block text-sm text-muted">
+        {current ? 'Choose a different file' : 'Drop it here or click. Accepts the encrypted .png or the .aes file.'}
+      </span>
+      <input
+        type="file"
+        accept=".png,.aes,image/png,application/json"
+        className="sr-only"
+        onChange={event => {
+          const file = event.target.files?.[0];
+          event.target.value = '';
+          if (file) onFile(file);
+        }}
+      />
+    </label>
   );
 }
 
@@ -231,7 +269,7 @@ function TamperTest({ file, passphrase, result }: ToolProps) {
 function OtherTools({ file, passphrase, result }: ToolProps) {
   const [exported, setExported] = useState<OpenSslExport | null>(null);
   const { image } = result;
-  const binName = `${baseName(file.fileName)}.bin`;
+  const binName = `${baseName(baseName(file.fileName))}.bin`;
   const pythonCommand = `python decrypt_aes_image.py ${file.fileName} --output recovered.png`;
   const viewCommand = `python -c "from PIL import Image; Image.frombytes('RGB', (${image.width}, ${image.height}), open('pixels.rgb','rb').read()).save('recovered.png')"`;
 

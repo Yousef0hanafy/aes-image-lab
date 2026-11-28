@@ -5,6 +5,7 @@ import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { AES_MODES } from './aes-modes';
 import { toBase64 } from './bytes';
+import { packageToPng } from './cipher-image';
 import { encryptImage } from './image-package';
 import { hexToBytes, sampleImage } from './testing';
 
@@ -21,12 +22,12 @@ const PASSPHRASE = 'SCE422e-Interop-Test-2026';
 const pythonReady = spawnSync(PYTHON, ['-c', 'import cryptography, PIL']).status === 0;
 
 /** Asks Python to decrypt the package and return the recovered RGB bytes. */
-function decryptWithPython(packageJson: string): Uint8Array {
+function decryptWithPython(packageFile: string | Uint8Array): Uint8Array {
   const folder = mkdtempSync(join(tmpdir(), 'aes-interop-'));
-  const packagePath = join(folder, 'image.aes');
+  const packagePath = join(folder, typeof packageFile === 'string' ? 'image.aes' : 'image.png');
   const pngPath = join(folder, 'recovered.png');
   const rgbPath = join(folder, 'recovered.rgb');
-  writeFileSync(packagePath, packageJson);
+  writeFileSync(packagePath, packageFile);
 
   execFileSync(PYTHON, [RECEIVER, packagePath, '--password', PASSPHRASE, '--output', pngPath]);
   execFileSync(PYTHON, [
@@ -45,6 +46,15 @@ describe.skipIf(!pythonReady)('Angular app → Python receiver', () => {
       const { packageJson } = await encryptImage({ pixels, image, mode, passphrase: PASSPHRASE });
 
       expect(decryptWithPython(packageJson)).toEqual(pixels);
+    });
+  }
+
+  for (const mode of AES_MODES) {
+    it(`${mode}: Python decrypts the encrypted PNG`, async () => {
+      const { pixels, image } = sampleImage();
+      const { packageJson } = await encryptImage({ pixels, image, mode, passphrase: PASSPHRASE });
+
+      expect(decryptWithPython(await packageToPng(packageJson))).toEqual(pixels);
     });
   }
 

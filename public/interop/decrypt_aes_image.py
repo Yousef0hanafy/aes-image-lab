@@ -2,7 +2,8 @@
 """Decrypt SCE422E-AES-IMAGE v2 packages created by AES Image Lab.
 
 Install:  python -m pip install cryptography pillow
-Run:      python decrypt_aes_image.py photo-ecb.aes --output recovered.png
+Run:      python decrypt_aes_image.py photo-ecb.png --output recovered.png
+          (works with the encrypted .png and with the .aes package)
 The passphrase is requested interactively unless --password is supplied.
 """
 
@@ -127,15 +128,41 @@ def decrypt_payload(package: dict, data_key: bytes, ciphertext: bytes) -> bytes:
     raise ValueError(f"Unsupported mode: {mode_name}")
 
 
+PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
+PNG_TEXT_KEY = "SCE422E-AES-IMAGE"
+
+
+def load_package(path: Path) -> dict:
+    """Read either a .aes JSON package or an encrypted PNG made by the lab.
+
+    In the PNG form the ciphertext is stored as the picture's RGB pixels and
+    the rest of the package travels in a PNG text chunk (Base64 of the JSON).
+    """
+    raw = path.read_bytes()
+    if not raw.startswith(PNG_SIGNATURE):
+        return json.loads(raw.decode("utf-8"))
+
+    with Image.open(path) as picture:
+        header_b64 = getattr(picture, "text", {}).get(PNG_TEXT_KEY)
+        if header_b64 is None:
+            raise ValueError("This PNG is not an encrypted image from AES Image Lab")
+        pixel_bytes = picture.convert("RGB").tobytes()
+
+    package = json.loads(b64d(header_b64).decode("utf-8"))
+    ciphertext = pixel_bytes[: int(package.pop("ciphertextLength"))]
+    package["ciphertextB64"] = base64.b64encode(ciphertext).decode("ascii")
+    return package
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Decrypt an SCE422E AES image package using Python.")
-    parser.add_argument("package", type=Path, help=".aes JSON package")
+    parser.add_argument("package", type=Path, help=".aes package or encrypted .png")
     parser.add_argument("--output", type=Path, help="Output PNG path (default: <name>-recovered.png)")
     parser.add_argument("--password", help="Passphrase (less safe than the interactive prompt)")
     args = parser.parse_args()
 
     try:
-        package = json.loads(args.package.read_text(encoding="utf-8"))
+        package = load_package(args.package)
         if package.get("format") != FORMAT or package.get("version") != VERSION:
             raise ValueError("Expected SCE422E-AES-IMAGE package version 2")
         if package.get("algorithm") != "AES-256" or package.get("counterFormat") != "128-bit big-endian":

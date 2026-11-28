@@ -3,7 +3,7 @@ import type { AesMode } from '../crypto';
 /** How each mode is named, coloured and explained across the interface. */
 export const MODE_INFO: Record<
   AesMode,
-  { fullName: string; summary: string; ivLabel: string | null; text: string; border: string; bg: string }
+  { fullName: string; summary: string; ivLabel: string | null; text: string; border: string; bg: string; color: string }
 > = {
   ECB: {
     fullName: 'Electronic Codebook',
@@ -11,7 +11,8 @@ export const MODE_INFO: Record<
     ivLabel: null,
     text: 'text-ecb',
     border: 'border-ecb',
-    bg: 'bg-ecb'
+    bg: 'bg-ecb',
+    color: 'var(--color-ecb)'
   },
   CBC: {
     fullName: 'Cipher Block Chaining',
@@ -19,7 +20,8 @@ export const MODE_INFO: Record<
     ivLabel: 'Initialization vector (IV)',
     text: 'text-cbc',
     border: 'border-cbc',
-    bg: 'bg-cbc'
+    bg: 'bg-cbc',
+    color: 'var(--color-cbc)'
   },
   CTR: {
     fullName: 'Counter',
@@ -27,6 +29,7 @@ export const MODE_INFO: Record<
     ivLabel: 'Initial counter',
     text: 'text-ctr',
     border: 'border-ctr',
-    bg: 'bg-ctr'
+    bg: 'bg-ctr',
+    color: 'var(--color-ctr)'
   }
 };

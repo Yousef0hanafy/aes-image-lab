@@ -1,3 +1,4 @@
+import { packageToPng, pngToPackage } from './cipher-image';
 import { encryptForPreview, exportForOpenSsl, tamperWithPackage } from './demos';
 import { decryptImage, encryptImage } from './image-package';
 import { analyzeBytes } from './stats';
@@ -9,6 +10,8 @@ import { analyzeBytes } from './stats';
 export const workerApi = {
   encryptImage,
   decryptImage,
+  packageToPng,
+  pngToPackage,
   encryptForPreview,
   analyzeBytes,
   tamperWithPackage,

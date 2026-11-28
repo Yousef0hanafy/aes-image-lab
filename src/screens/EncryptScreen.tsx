@@ -18,7 +18,7 @@ import {
   type AesPackage,
   type EncryptionResult
 } from '../crypto';
-import { baseName, downloadBlob, pixelsToPng, type LoadedImage } from '../lib/image';
+import { baseName, downloadBlob, type LoadedImage } from '../lib/image';
 import { MODE_INFO } from '../lib/modes';
 import { useLab } from '../state/LabContext';
 
@@ -184,14 +184,16 @@ interface OutcomeProps {
 function EncryptionOutcome({ result, image, fileName, onDecrypt }: OutcomeProps) {
   const { container, ciphertext, packageJson } = result;
 
-  async function saveCiphertextPicture() {
-    const png = await pixelsToPng(ciphertext, image.width, image.height);
-    downloadBlob(png, `${baseName(fileName)}-ciphertext.png`);
+  const pngName = `${baseName(fileName)}.encrypted.png`;
+
+  async function downloadEncryptedPng() {
+    const png = await cryptoWorker.packageToPng(packageJson);
+    downloadBlob(new Blob([png.slice()], { type: 'image/png' }), pngName);
   }
 
   return (
     <Panel className="space-y-5">
-      <Notice kind="success">Encrypted. {fileName} is ready.</Notice>
+      <Notice kind="success">Encrypted with AES-256-{container.mode}.</Notice>
 
       <div className="grid grid-cols-2 gap-3 sm:max-w-xl">
         <figure>
@@ -199,20 +201,25 @@ function EncryptionOutcome({ result, image, fileName, onDecrypt }: OutcomeProps)
           <figcaption className="mt-1 text-xs text-muted">Original</figcaption>
         </figure>
         <figure>
-          <PixelView bytes={ciphertext} width={image.width} height={image.height} label="Ciphertext drawn as pixels" />
-          <figcaption className="mt-1 text-xs text-muted">Ciphertext, drawn as pixels</figcaption>
+          <PixelView bytes={ciphertext} width={image.width} height={image.height} label="Encrypted image" />
+          <figcaption className="mt-1 text-xs text-muted">Encrypted image: its pixels are the ciphertext</figcaption>
         </figure>
       </div>
 
-      <div className="flex flex-wrap gap-2">
-        <Button
-          variant="primary"
-          onClick={() => downloadBlob(new Blob([packageJson], { type: 'application/json' }), fileName)}
-        >
-          Download {fileName}
-        </Button>
-        <Button onClick={saveCiphertextPicture}>Save ciphertext picture</Button>
-        <Button onClick={onDecrypt}>Decrypt this file</Button>
+      <div className="space-y-2">
+        <div className="flex flex-wrap gap-2">
+          <Button variant="primary" onClick={downloadEncryptedPng}>
+            Download encrypted image (.png)
+          </Button>
+          <Button onClick={() => downloadBlob(new Blob([packageJson], { type: 'application/json' }), fileName)}>
+            Download as {fileName}
+          </Button>
+          <Button onClick={onDecrypt}>Decrypt it now</Button>
+        </div>
+        <p className="max-w-2xl text-xs leading-5 text-muted">
+          Both files hold the same data and both can be decrypted. Send the PNG as a file or document: chat apps that
+          compress photos change the pixels, and the integrity check will then reject it.
+        </p>
       </div>
 
       <PackageContents container={container} />

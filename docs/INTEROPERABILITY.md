@@ -73,3 +73,14 @@ A Python reference receiver is included at `public/interop/decrypt_aes_image.py`
 ## 7. Safe sharing
 
 Send the `.aes` package and passphrase through different channels. A stronger passphrase gives the password-based key wrapping greater resistance to offline guessing. Losing the passphrase means the image key cannot be recovered. The package cannot be decrypted by merely opening it as an image because it is an authenticated ciphertext container, not a PNG/JPEG file.
+
+## Encrypted image (PNG container)
+
+The same package can be carried by a PNG, so that the encrypted image is itself the file to decrypt.
+
+- 8-bit RGB, non-interlaced. Width equals the original image width; height is `ceil(ciphertextLength / (width × 3))`.
+- The pixel bytes, read row by row, are the ciphertext. Bytes after `ciphertextLength` in the last row are zero and are ignored.
+- A `tEXt` chunk with keyword `SCE422E-AES-IMAGE` holds Base64 of the UTF-8 JSON package **without** `ciphertextB64` and **with** an integer `ciphertextLength`.
+- A receiver rebuilds the package (`ciphertextB64` = Base64 of the first `ciphertextLength` pixel bytes) and then proceeds exactly as for a `.aes` file. The HMAC covers the ciphertext, so any changed pixel is rejected.
+
+ECB and CBC add 1–16 padding bytes, so their PNG is one row taller than the original; CTR has exactly the original size. The file must be transferred losslessly.

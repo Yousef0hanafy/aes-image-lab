@@ -1,6 +1,6 @@
 # Test results
 
-Run with `npm test`. Last run: 29 November 2026 — **42 of 42 passed**.
+Run with `npm test`. Last run: 29 November 2026 — **53 of 53 passed**.
 
 ## 1. AES modes against OpenSSL (`aes-modes.spec.ts`, `ctr-mode.spec.ts`)
 
@@ -45,6 +45,17 @@ Packages produced by the application's own code are decrypted by `interop/decryp
 | Step-by-step trace equals the real engine output (ECB, CBC, CTR) | PASS |
 | Generated `openssl` command recovers the exact pixels (ECB, CBC, CTR) | PASS |
 
-## 5. Browser check
+## 5. Encrypted PNG (`cipher-image.spec.ts`, `interop.spec.ts`)
 
-The production build was driven in headless Chrome. For each of ECB, CBC and CTR with the Tux sample: encrypt, download the `.aes` file, decrypt it with the Python script, decrypt it in the page, run the tamper test (16, 17 and 1 damaged bytes) and build the OpenSSL command. A wrong passphrase was rejected. The Compare screen reported 57.4% repeated blocks for the original and for ECB, and 0% for CBC and CTR.
+| Check | Result |
+|---|---|
+| PNG writer/reader round-trips random pixels and text exactly | PASS |
+| Encrypted PNG decrypts to the exact pixels (ECB, CBC, CTR) | PASS |
+| The PNG's pixels equal the ciphertext bytes | PASS |
+| One changed pixel is rejected by the HMAC | PASS |
+| An ordinary PNG is refused with a clear message | PASS |
+| Python decrypts the encrypted PNG (ECB, CBC, CTR) | PASS |
+
+## 6. Browser check
+
+The production build was driven in headless Chrome. For each of ECB, CBC and CTR with the Tux sample: encrypt, download the encrypted PNG and the `.aes` file, decrypt both with the Python script, upload the PNG and decrypt it in the page, run the tamper test (16, 17 and 1 damaged bytes) and build the OpenSSL command. A wrong passphrase and an ordinary PNG were rejected. The Compare screen reported 57.4% repeated blocks for the original and for ECB, and 0% for CBC and CTR. The encrypted Tux PNG is about 239 KB in ECB (its repeated blocks compress) and 514 KB in CBC and CTR.

@@ -12,6 +12,7 @@ export type { DecryptionResult, EncryptRequest, EncryptionResult, SourceImage } 
 export { MAX_PASSPHRASE_LENGTH, MIN_PASSPHRASE_LENGTH, PBKDF2_ITERATIONS } from './key-envelope';
 export type { KeyEnvelope } from './key-envelope';
 export { parsePackage } from './package-format';
+export { isPng } from './png';
 export type { AesPackage, ImageMetadata } from './package-format';
 export type { ByteStats } from './stats';
 export { traceMode } from './trace';

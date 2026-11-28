@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { BlockGlyph } from '../components/BlockGlyph';
 import { ImagePicker } from '../components/ImagePicker';
+import { ModeDiagram } from '../components/ModeDiagram';
 import { Button, Panel } from '../components/ui';
 import {
   AES_BLOCK_BYTES,
@@ -13,88 +13,11 @@ import {
   type AesMode,
   type BlockTrace
 } from '../crypto';
+import { buildDiagram } from '../lib/diagrams';
 import { MODE_INFO } from '../lib/modes';
 import { useLab } from '../state/LabContext';
 
 const BLOCKS_SHOWN = 3;
-
-/** One row of the diagram: which value of each block it shows, and what happened to produce it. */
-interface Row {
-  label: (blockNumber: number) => string;
-  value: (block: BlockTrace) => Uint8Array;
-  /** The operation that leads to this row, shown between it and the row above. */
-  operation?: string;
-  explanation: string;
-}
-
-const ROWS: Record<AesMode, Row[]> = {
-  ECB: [
-    {
-      label: n => `Plaintext ${n}`,
-      value: block => block.plaintext,
-      explanation: 'The picture is cut into 16-byte blocks. These are the first three.'
-    },
-    {
-      label: n => `Ciphertext ${n}`,
-      value: block => block.ciphertext,
-      operation: 'AES-256 with the key',
-      explanation: 'Each block goes through AES by itself. The same block in always gives the same block out.'
-    }
-  ],
-  CBC: [
-    {
-      label: n => `Plaintext ${n}`,
-      value: block => block.plaintext,
-      explanation: 'The picture is cut into 16-byte blocks. These are the first three.'
-    },
-    {
-      label: n => (n === 1 ? 'IV' : `Ciphertext ${n - 1}`),
-      value: block => block.chainInput!,
-      operation: 'take',
-      explanation:
-        'Block 1 is paired with the random IV. Every later block is paired with the ciphertext of the block before it.'
-    },
-    {
-      label: () => 'After XOR',
-      value: block => block.aesInput,
-      operation: 'XOR the two',
-      explanation: 'XOR mixes the pair. Equal plaintext blocks are now different, because their partners differ.'
-    },
-    {
-      label: n => `Ciphertext ${n}`,
-      value: block => block.ciphertext,
-      operation: 'AES-256 with the key',
-      explanation:
-        'AES encrypts the mixed block. This output is also the partner for the next block: that is the chain.'
-    }
-  ],
-  CTR: [
-    {
-      label: n => `Counter ${n}`,
-      value: block => block.counter!,
-      explanation:
-        'CTR never feeds the picture into AES. It starts from a random 16-byte counter and adds one for each block.'
-    },
-    {
-      label: n => `Keystream ${n}`,
-      value: block => block.aesOutput,
-      operation: 'AES-256 with the key',
-      explanation: 'AES encrypts each counter. The result is a stream of random-looking bytes called the keystream.'
-    },
-    {
-      label: n => `Plaintext ${n}`,
-      value: block => block.plaintext,
-      operation: 'take',
-      explanation: 'Now the picture comes in, one block at a time.'
-    },
-    {
-      label: n => `Ciphertext ${n}`,
-      value: block => block.ciphertext,
-      operation: 'XOR with the keystream',
-      explanation: 'Plaintext XOR keystream gives the ciphertext. No padding is needed, and XORing again decrypts.'
-    }
-  ]
-};
 
 /** Walks through a mode with the real bytes of the chosen picture. */
 export function LearnScreen() {
@@ -104,14 +27,15 @@ export function LearnScreen() {
   const [step, setStep] = useState(0);
   const [playing, setPlaying] = useState(false);
 
-  const rows = ROWS[mode];
-  const lastStep = rows.length - 1;
-
   const trace = useMemo(() => {
     if (!image) return null;
     const iv = modeUsesIv(mode) ? randomBytes(AES_BLOCK_BYTES) : null;
     return traceMode(mode, key, iv, image.pixels.slice(0, BLOCKS_SHOWN * AES_BLOCK_BYTES));
   }, [image, mode, key]);
+
+  const diagram = useMemo(() => (trace ? buildDiagram(mode, trace) : null), [mode, trace]);
+  const lastStep = diagram ? diagram.steps.length - 1 : 0;
+  const [selectedId, setSelectedId] = useState<string | null>(null);
 
   // Start over whenever the inputs change.
   useEffect(() => {
@@ -135,8 +59,8 @@ export function LearnScreen() {
       <header className="max-w-2xl space-y-2">
         <h1 className="text-3xl font-semibold tracking-tight">How each mode works</h1>
         <p className="text-muted">
-          These are the real first three blocks of the selected picture and a real random key. Each square is one block:
-          16 cells, one per byte.
+          The circuit below runs on the real first three blocks of the selected picture and a real random key. Each
+          square is one block: 16 cells, one per byte, coloured by value.
         </p>
       </header>
 
@@ -160,32 +84,22 @@ export function LearnScreen() {
         ))}
       </div>
 
-      {trace && (
+      {trace && diagram && (
         <Panel className="space-y-5">
           <p className="min-h-12 max-w-2xl text-sm leading-6" aria-live="polite">
             <span className="font-mono text-muted">
-              Step {step + 1} of {rows.length}.
+              Step {step + 1} of {diagram.steps.length}.
             </span>{' '}
-            {rows[step].explanation}
+            {diagram.steps[step]}
           </p>
 
-          <div className="space-y-3">
-            {rows.slice(0, step + 1).map((row, rowIndex) => (
-              <div key={rowIndex}>
-                {row.operation && (
-                  <p className={`mb-2 text-xs font-medium ${MODE_INFO[mode].text}`}>↓ {row.operation}</p>
-                )}
-                <div className="grid grid-cols-3 gap-3 sm:max-w-md">
-                  {trace.map((block, blockIndex) => (
-                    <div key={blockIndex}>
-                      <p className="mb-1 text-xs font-medium">{row.label(blockIndex + 1)}</p>
-                      <BlockGlyph block={row.value(block)} />
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ))}
-          </div>
+          <ModeDiagram
+            diagram={diagram}
+            step={step}
+            color={MODE_INFO[mode].color}
+            selectedId={selectedId}
+            onSelect={setSelectedId}
+          />
 
           {step === lastStep && <Conclusion mode={mode} trace={trace} />}
 
