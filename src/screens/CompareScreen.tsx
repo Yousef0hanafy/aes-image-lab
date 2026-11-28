@@ -31,6 +31,21 @@ export function CompareScreen() {
 
       {image && (
         <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,26rem)_1fr]">
+          {/* On phones the mode cards sit below the picture, so the switch is repeated above it. */}
+          <div className="grid grid-cols-3 gap-2 lg:hidden">
+            {AES_MODES.map(option => (
+              <button
+                key={option}
+                onClick={() => setMode(option)}
+                aria-pressed={mode === option}
+                className={`min-h-11 rounded-md border bg-surface text-sm font-semibold ${
+                  mode === option ? `${MODE_INFO[option].border} ${MODE_INFO[option].text}` : 'border-line text-muted'
+                }`}
+              >
+                {option}
+              </button>
+            ))}
+          </div>
           <WipeCompare
             original={image.pixels}
             encrypted={views[mode]?.bytes ?? null}

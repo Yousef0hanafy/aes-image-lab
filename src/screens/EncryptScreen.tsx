@@ -153,7 +153,7 @@ export function EncryptScreen() {
           image={image}
           fileName={fileName}
           onDecrypt={() => {
-            setPackageFile({ fileName, json: result.packageJson });
+            setPackageFile({ fileName, json: result.packageJson, passphrase });
             goTo('decrypt');
           }}
         />

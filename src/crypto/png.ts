@@ -1,4 +1,5 @@
 import { concatBytes, utf8 } from './bytes';
+import { NOT_AN_ENCRYPTED_IMAGE } from './messages';
 
 /**
  * A minimal PNG reader and writer for 8-bit RGB pictures with text chunks.
@@ -73,9 +74,7 @@ export async function decodePng(file: Uint8Array): Promise<PngImage> {
       height = view.getUint32(data.byteOffset - file.byteOffset + 4);
       const [bitDepth, colorType, , , interlace] = data.subarray(8);
       if (bitDepth !== 8 || colorType !== COLOR_TYPE_RGB || interlace !== 0) {
-        throw new Error(
-          'This PNG is not an encrypted image from this lab, or another app re-saved it and changed the pixels.'
-        );
+        throw new Error(NOT_AN_ENCRYPTED_IMAGE);
       }
     } else if (type === 'tEXt') {
       const separator = data.indexOf(0);

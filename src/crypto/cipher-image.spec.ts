@@ -49,6 +49,6 @@ describe('encrypted image as a PNG', () => {
 
   it('an ordinary PNG is refused with a clear message', async () => {
     const ordinary = await encodePng({ width: 2, height: 2, rgb: new Uint8Array(12), text: {} });
-    await expect(pngToPackage(ordinary)).rejects.toThrow(/ordinary picture/);
+    await expect(pngToPackage(ordinary)).rejects.toThrow(/not an encrypted image/);
   });
 });

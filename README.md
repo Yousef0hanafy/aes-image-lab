@@ -22,6 +22,8 @@ Requires Node.js 20.19+ or 22.12+.
 npm install
 npm run dev      # http://localhost:5173
 npm test         # crypto unit tests + app → Python interoperability tests
+npm run test:e2e # browser tests: layout at phone widths and the main flows
+                 # (first run: npx playwright install chromium)
 npm run build    # production build in dist/
 npm run listing  # regenerate docs/PROGRAM_LISTING.md from the source
 ```

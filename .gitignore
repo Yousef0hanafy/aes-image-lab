@@ -6,3 +6,5 @@ out-tsc/
 .vercel/
 *.log
 .DS_Store
+test-results/
+playwright-report/

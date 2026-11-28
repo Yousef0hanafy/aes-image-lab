@@ -54,10 +54,19 @@ function Layout() {
       </header>
 
       <main className="flex-1 py-8 pb-28 sm:pb-8">
-        {screen === 'compare' && <CompareScreen />}
-        {screen === 'encrypt' && <EncryptScreen />}
-        {screen === 'decrypt' && <DecryptScreen />}
-        {screen === 'learn' && <LearnScreen />}
+        {/* All screens stay mounted and are only hidden, so nothing typed or computed is lost when switching tabs. */}
+        <div hidden={screen !== 'compare'}>
+          <CompareScreen />
+        </div>
+        <div hidden={screen !== 'encrypt'}>
+          <EncryptScreen />
+        </div>
+        <div hidden={screen !== 'decrypt'}>
+          <DecryptScreen />
+        </div>
+        <div hidden={screen !== 'learn'}>
+          <LearnScreen />
+        </div>
       </main>
 
       <footer className="mb-20 border-t border-line py-5 text-sm text-muted sm:mb-0">

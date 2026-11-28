@@ -1,4 +1,5 @@
 import { fromBase64, toBase64, utf8 } from './bytes';
+import { NOT_AN_ENCRYPTED_IMAGE } from './messages';
 import { parsePackage, type AesPackage } from './package-format';
 import { decodePng, encodePng } from './png';
 
@@ -42,7 +43,7 @@ export async function pngToPackage(file: Uint8Array): Promise<string> {
   const png = await decodePng(file);
   const headerB64 = png.text[TEXT_KEY];
   if (!headerB64) {
-    throw new Error('This PNG is an ordinary picture, not an encrypted image made by this lab.');
+    throw new Error(NOT_AN_ENCRYPTED_IMAGE);
   }
   const { ciphertextLength, ...rest } = JSON.parse(new TextDecoder().decode(fromBase64(headerB64))) as PngHeader;
   if (!Number.isInteger(ciphertextLength) || ciphertextLength > png.rgb.byteLength) {

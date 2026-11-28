@@ -73,7 +73,7 @@ export function LearnScreen() {
             role="tab"
             aria-selected={mode === option}
             onClick={() => setMode(option)}
-            className={`rounded-md border px-4 py-2 text-sm font-semibold ${
+            className={`min-h-11 rounded-md border px-5 py-2 text-sm font-semibold ${
               mode === option
                 ? `${MODE_INFO[option].border} ${MODE_INFO[option].text} bg-surface`
                 : 'border-line text-muted hover:border-muted'

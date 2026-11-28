@@ -6,6 +6,8 @@ import { loadImageFromUrl, type LoadedImage } from '../lib/image';
 export interface PackageFile {
   fileName: string;
   json: string;
+  /** Set only when coming straight from the Encrypt screen, to save retyping. */
+  passphrase?: string;
 }
 
 export type Screen = 'compare' | 'encrypt' | 'decrypt' | 'learn';

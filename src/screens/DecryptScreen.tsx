@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { DamageZoom } from '../components/DamageZoom';
 import { PassphraseField } from '../components/PassphraseField';
 import { PixelView } from '../components/PixelView';
@@ -13,6 +13,7 @@ import {
   type OpenSslExport,
   type TamperResult
 } from '../crypto';
+import { NOT_AN_ENCRYPTED_IMAGE } from '../crypto/messages';
 import { baseName, downloadBlob, pixelsToPng } from '../lib/image';
 import { useLab, type PackageFile } from '../state/LabContext';
 import { PackageContents } from './EncryptScreen';
@@ -32,6 +33,7 @@ export function DecryptScreen() {
     setFileError('');
     try {
       const bytes = new Uint8Array(await file.arrayBuffer());
+      if (file.type.startsWith('image/') && !isPng(bytes)) throw new Error(NOT_AN_ENCRYPTED_IMAGE);
       const json = isPng(bytes) ? await cryptoWorker.pngToPackage(bytes) : new TextDecoder().decode(bytes);
       setPackageFile({ fileName: file.name, json });
     } catch (problem) {
@@ -46,6 +48,7 @@ export function DecryptScreen() {
   useEffect(() => {
     setResult(null);
     setError('');
+    setPassphrase(packageFile?.passphrase ?? '');
   }, [packageFile]);
 
   async function decrypt(file: PackageFile) {
@@ -89,6 +92,9 @@ export function DecryptScreen() {
                 onChange={setPassphrase}
                 placeholder="From the sender"
               />
+              {packageFile.passphrase && passphrase === packageFile.passphrase && (
+                <p className="mt-1 text-xs text-muted">Filled in from the image you just encrypted.</p>
+              )}
             </div>
             <Button
               variant="primary"
@@ -223,9 +229,8 @@ function TamperTest({ file, passphrase, result }: ToolProps) {
   }[mode];
 
   return (
-    <Panel className="space-y-4">
+    <Collapsible title="Tamper test" summary="Flip one bit of the ciphertext and see what happens">
       <div className="max-w-2xl space-y-1">
-        <h2 className="text-xl font-semibold">Tamper test</h2>
         <p className="text-sm text-muted">
           ECB, CBC and CTR hide data but do not notice when it is changed. This flips a single bit in the middle of the
           ciphertext and tries again.
@@ -261,7 +266,7 @@ function TamperTest({ file, passphrase, result }: ToolProps) {
           </p>
         </div>
       )}
-    </Panel>
+    </Collapsible>
   );
 }
 
@@ -274,9 +279,8 @@ function OtherTools({ file, passphrase, result }: ToolProps) {
   const viewCommand = `python -c "from PIL import Image; Image.frombytes('RGB', (${image.width}, ${image.height}), open('pixels.rgb','rb').read()).save('recovered.png')"`;
 
   return (
-    <Panel className="space-y-5">
+    <Collapsible title="Decrypt it without this lab" summary="With Python or OpenSSL">
       <div className="max-w-2xl space-y-1">
-        <h2 className="text-xl font-semibold">Decrypt it without this lab</h2>
         <p className="text-sm text-muted">
           The file format is documented, and the ciphertext is standard AES. Two independent ways to open it:
         </p>
@@ -318,7 +322,25 @@ function OtherTools({ file, passphrase, result }: ToolProps) {
           </>
         )}
       </div>
-    </Panel>
+    </Collapsible>
+  );
+}
+
+/** A panel that starts closed, to keep the page short until the tool is wanted. */
+function Collapsible({ title, summary, children }: { title: string; summary: string; children: ReactNode }) {
+  return (
+    <details className="group rounded-lg border border-line bg-surface">
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-5">
+        <span>
+          <span className="block text-xl font-semibold">{title}</span>
+          <span className="block text-sm text-muted">{summary}</span>
+        </span>
+        <span className="text-2xl leading-none text-muted group-open:rotate-45" aria-hidden>
+          +
+        </span>
+      </summary>
+      <div className="space-y-4 px-5 pb-5">{children}</div>
+    </details>
   );
 }
 

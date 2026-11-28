@@ -60,6 +60,15 @@ export function WipeCompare({ original, encrypted, width, height, encryptedLabel
         </span>
       </div>
 
+      {!encrypted && (
+        <span
+          className="absolute inset-x-0 bottom-3 mx-auto w-fit rounded bg-surface/90 px-3 py-1 text-sm font-medium"
+          role="status"
+        >
+          Encrypting…
+        </span>
+      )}
+
       {/* An invisible range input gives dragging, touch and arrow keys for free. */}
       <input
         type="range"

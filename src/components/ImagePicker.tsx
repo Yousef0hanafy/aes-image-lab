@@ -7,13 +7,17 @@ import { Notice } from './ui';
 export function ImagePicker() {
   const { image, setImage } = useLab();
   const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
 
   async function choose(load: () => ReturnType<typeof loadImage>) {
     setError('');
+    setLoading(true);
     try {
       setImage(await load());
     } catch (problem) {
       setError(problem instanceof Error ? problem.message : 'Could not open that image.');
+    } finally {
+      setLoading(false);
     }
   }
 
@@ -44,7 +48,12 @@ export function ImagePicker() {
             }}
           />
         </label>
-        {image && (
+        {loading && (
+          <span className="text-sm text-muted" role="status">
+            Reading image…
+          </span>
+        )}
+        {image && !loading && (
           <span className="text-sm text-muted">
             {image.name}, {image.width} × {image.height} px
           </span>

@@ -59,3 +59,7 @@ Packages produced by the application's own code are decrypted by `interop/decryp
 ## 6. Browser check
 
 The production build was driven in headless Chrome. For each of ECB, CBC and CTR with the Tux sample: encrypt, download the encrypted PNG and the `.aes` file, decrypt both with the Python script, upload the PNG and decrypt it in the page, run the tamper test (16, 17 and 1 damaged bytes) and build the OpenSSL command. A wrong passphrase and an ordinary PNG were rejected. The Compare screen reported 57.4% repeated blocks for the original and for ECB, and 0% for CBC and CTR. The encrypted Tux PNG is about 239 KB in ECB (its repeated blocks compress) and 514 KB in CBC and CTR.
+
+## 7. Browser tests (`e2e/`, `npm run test:e2e`)
+
+15 Playwright tests, all passing: no horizontal overflow on any screen at 320, 360, 412, 768 and 1280 px; the phone tab bar; encrypt → download encrypted PNG → upload → decrypt for ECB, CBC and CTR; passphrase carried over by "Decrypt it now"; work kept when switching tabs; wrong passphrase refused; tamper test result; an ordinary picture refused; Compare statistics.

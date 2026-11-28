@@ -87,7 +87,7 @@ describe('rejects bad input', () => {
   });
 
   it('a file that is not a package', async () => {
-    await expect(decryptImage('not json', PASSPHRASE)).rejects.toThrow(/Invalid AES package/);
+    await expect(decryptImage('not json', PASSPHRASE)).rejects.toThrow(/not an encrypted image or .aes file/);
     await expect(decryptImage('{"format":"other"}', PASSPHRASE)).rejects.toThrow(/Unsupported package/);
   });
 });
