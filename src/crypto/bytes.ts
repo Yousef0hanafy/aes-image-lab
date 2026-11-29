@@ -1,6 +1,6 @@
 /**
  * Small byte helpers shared by the whole crypto core.
- * Nothing here depends on Angular or the DOM, so it runs in the page,
+ * Nothing here depends on React or the DOM, so it runs in the page,
  * in a Web Worker and in Node (tests) unchanged.
  */
 

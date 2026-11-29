@@ -1,6 +1,6 @@
 # SCE422E-AES-IMAGE v2 — Interoperability Specification
 
-This document is the format contract for independent applications. A receiver does **not** need Angular, CryptoJS, or this web application. They need any implementation of AES-256 ECB/CBC/CTR, PBKDF2-HMAC-SHA256, AES-256-GCM, HKDF-SHA256, HMAC-SHA256, and Base64.
+This document is the format contract for independent applications. A receiver does **not** need React, CryptoJS, or this web application. They need any implementation of AES-256 ECB/CBC/CTR, PBKDF2-HMAC-SHA256, AES-256-GCM, HKDF-SHA256, HMAC-SHA256, and Base64.
 
 ## 1. What the sender encrypts
 
@@ -68,7 +68,7 @@ python public/interop/decrypt_aes_image.py sender-file.aes --output recovered.pn
 # The program prompts for the passphrase.
 ```
 
-A Python reference receiver is included at `public/interop/decrypt_aes_image.py`. It performs PBKDF2/AES-GCM key unwrapping, HMAC verification, AES mode decryption, SHA-256 verification, and PNG reconstruction. It does not import Angular or CryptoJS.
+A Python reference receiver is included at `public/interop/decrypt_aes_image.py`. It performs PBKDF2/AES-GCM key unwrapping, HMAC verification, AES mode decryption, SHA-256 verification, and PNG reconstruction. It does not use React or CryptoJS.
 
 ## 7. Safe sharing
 
