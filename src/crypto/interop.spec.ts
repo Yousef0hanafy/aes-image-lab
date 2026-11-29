@@ -39,7 +39,7 @@ function decryptWithPython(packageFile: string | Uint8Array): Uint8Array {
   return new Uint8Array(readFileSync(rgbPath));
 }
 
-describe.skipIf(!pythonReady)('Angular app → Python receiver', () => {
+describe.skipIf(!pythonReady)('Web app → Python receiver', () => {
   for (const mode of AES_MODES) {
     it(`${mode}: Python recovers the exact pixels`, async () => {
       const { pixels, image } = sampleImage();

@@ -12,11 +12,11 @@ import { LearnScreen } from './screens/LearnScreen';
 import { useTheme } from './lib/theme';
 import { LabProvider, useLab, type Screen } from './state/LabContext';
 
-const TABS: { id: Screen; label: string }[] = [
-  { id: 'compare', label: 'Compare' },
-  { id: 'encrypt', label: 'Encrypt' },
-  { id: 'decrypt', label: 'Decrypt' },
-  { id: 'learn', label: 'How it works' }
+const TABS: { id: Screen; label: string; shortLabel: string }[] = [
+  { id: 'compare', label: 'Compare', shortLabel: 'Compare' },
+  { id: 'encrypt', label: 'Encrypt', shortLabel: 'Encrypt' },
+  { id: 'decrypt', label: 'Decrypt', shortLabel: 'Decrypt' },
+  { id: 'learn', label: 'How it works', shortLabel: 'Learn' }
 ];
 
 export function App() {
@@ -33,9 +33,11 @@ function Layout() {
 
   return (
     <div className="mx-auto flex min-h-dvh max-w-6xl flex-col px-4 sm:px-6">
-      <header className="sticky top-0 z-10 -mx-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-b border-line bg-paper/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6">
+      <header className="sticky top-0 z-10 -mx-4 flex items-center justify-between gap-4 border-b border-line bg-paper/95 px-4 py-2.5 backdrop-blur sm:-mx-6 sm:px-6">
         <span className="font-semibold tracking-tight">AES Image Lab</span>
-        <nav className="flex gap-1" aria-label="Sections">
+
+        {/* Wide screens: tabs in the header. Phones use the bottom bar below. */}
+        <nav className="hidden gap-1 sm:flex" aria-label="Sections">
           {TABS.map(tab => (
             <button
               key={tab.id}
@@ -46,27 +48,79 @@ function Layout() {
               {tab.label}
             </button>
           ))}
-          <button
-            onClick={toggleTheme}
-            aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-            className="ml-1 rounded-md px-2.5 py-1.5 text-sm text-muted hover:text-ink"
-          >
-            {theme === 'dark' ? 'Light' : 'Dark'}
-          </button>
         </nav>
+
+        <button
+          onClick={toggleTheme}
+          aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+          title={theme === 'dark' ? 'Light theme' : 'Dark theme'}
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-line bg-surface text-ink hover:border-ink"
+        >
+          <ThemeIcon dark={theme === 'dark'} />
+        </button>
       </header>
 
-      <main className="flex-1 py-8">
-        {screen === 'compare' && <CompareScreen />}
-        {screen === 'encrypt' && <EncryptScreen />}
-        {screen === 'decrypt' && <DecryptScreen />}
-        {screen === 'learn' && <LearnScreen />}
+      <main className="flex-1 py-8 pb-28 sm:pb-8">
+        {/* All screens stay mounted and are only hidden, so nothing typed or computed is lost when switching tabs. */}
+        <div hidden={screen !== 'compare'}>
+          <CompareScreen />
+        </div>
+        <div hidden={screen !== 'encrypt'}>
+          <EncryptScreen />
+        </div>
+        <div hidden={screen !== 'decrypt'}>
+          <DecryptScreen />
+        </div>
+        <div hidden={screen !== 'learn'}>
+          <LearnScreen />
+        </div>
       </main>
 
-      <footer className="border-t border-line py-5 text-sm text-muted">
+      <footer className="mb-20 border-t border-line py-5 text-sm text-muted sm:mb-0">
         SCE 422e course project. Everything runs in your browser: no image, key or passphrase leaves this device.
       </footer>
+
+      <nav
+        className="fixed inset-x-0 bottom-0 z-10 grid grid-cols-4 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] sm:hidden"
+        aria-label="Sections"
+      >
+        {TABS.map(tab => (
+          <button
+            key={tab.id}
+            onClick={() => goTo(tab.id)}
+            aria-current={screen === tab.id ? 'page' : undefined}
+            className="border-t-2 border-transparent py-3.5 text-sm font-medium text-muted aria-[current]:border-cobalt aria-[current]:text-cobalt"
+          >
+            {tab.shortLabel}
+          </button>
+        ))}
+      </nav>
     </div>
+  );
+}
+
+/** Shows the theme you would switch TO: a moon in light mode, a sun in dark mode. */
+function ThemeIcon({ dark }: { dark: boolean }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width="18"
+      height="18"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      aria-hidden
+    >
+      {dark ? (
+        <>
+          <circle cx="12" cy="12" r="4" />
+          <path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
+        </>
+      ) : (
+        <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" />
+      )}
+    </svg>
   );
 }
 ```
@@ -232,13 +286,17 @@ import { Notice } from './ui';
 export function ImagePicker() {
   const { image, setImage } = useLab();
   const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
 
   async function choose(load: () => ReturnType<typeof loadImage>) {
     setError('');
+    setLoading(true);
     try {
       setImage(await load());
     } catch (problem) {
       setError(problem instanceof Error ? problem.message : 'Could not open that image.');
+    } finally {
+      setLoading(false);
     }
   }
 
@@ -269,7 +327,12 @@ export function ImagePicker() {
             }}
           />
         </label>
-        {image && (
+        {loading && (
+          <span className="text-sm text-muted" role="status">
+            Reading image…
+          </span>
+        )}
+        {image && !loading && (
           <span className="text-sm text-muted">
             {image.name}, {image.width} × {image.height} px
           </span>
@@ -653,6 +716,15 @@ export function WipeCompare({ original, encrypted, width, height, encryptedLabel
         </span>
       </div>
 
+      {!encrypted && (
+        <span
+          className="absolute inset-x-0 bottom-3 mx-auto w-fit rounded bg-surface/90 px-3 py-1 text-sm font-medium"
+          role="status"
+        >
+          Encrypting…
+        </span>
+      )}
+
       {/* An invisible range input gives dragging, touch and arrow keys for free. */}
       <input
         type="range"
@@ -932,6 +1004,7 @@ export async function sha256Hex(bytes: Uint8Array): Promise<string> {
 
 ```ts
 import { fromBase64, toBase64, utf8 } from './bytes';
+import { NOT_AN_ENCRYPTED_IMAGE } from './messages';
 import { parsePackage, type AesPackage } from './package-format';
 import { decodePng, encodePng } from './png';
 
@@ -975,7 +1048,7 @@ export async function pngToPackage(file: Uint8Array): Promise<string> {
   const png = await decodePng(file);
   const headerB64 = png.text[TEXT_KEY];
   if (!headerB64) {
-    throw new Error('This PNG is an ordinary picture, not an encrypted image made by this lab.');
+    throw new Error(NOT_AN_ENCRYPTED_IMAGE);
   }
   const { ciphertextLength, ...rest } = JSON.parse(new TextDecoder().decode(fromBase64(headerB64))) as PngHeader;
   if (!Number.isInteger(ciphertextLength) || ciphertextLength > png.rgb.byteLength) {
@@ -1544,6 +1617,17 @@ async function deriveWrappingKey(
 }
 ```
 
+## src/crypto/messages.ts
+
+```ts
+/** Error texts used in more than one place. */
+
+export const NOT_AN_ENCRYPTED_IMAGE =
+  'This picture is not an encrypted image from this lab. If it reached you as a photo in a chat app, the app recompressed it and the ciphertext is gone: ask for it to be sent as a file.';
+
+export const NOT_A_PACKAGE = 'This file is not an encrypted image or .aes file made by AES Image Lab.';
+```
+
 ## src/crypto/package-auth.ts
 
 ```ts
@@ -1588,6 +1672,7 @@ async function deriveMacKey(dataKey: Uint8Array): Promise<CryptoKey> {
 ```ts
 import { AES_MODES, AesMode, AesPadding, paddingFor } from './aes-modes';
 import { concatBytes, toBase64, utf8 } from './bytes';
+import { NOT_A_PACKAGE } from './messages';
 import { KEY_WRAP_AAD, KEY_WRAP_SCHEME, KeyEnvelope, PBKDF2_ITERATIONS } from './key-envelope';
 
 /**
@@ -1669,7 +1754,7 @@ export function parsePackage(source: string): AesPackage {
   try {
     value = JSON.parse(source);
   } catch {
-    throw new Error('Invalid AES package. Choose a .aes file generated by AES Image Lab.');
+    throw new Error(NOT_A_PACKAGE);
   }
   if (!value || typeof value !== 'object') throw new Error('Invalid package structure.');
   const item = value as Partial<AesPackage>;
@@ -1727,6 +1812,7 @@ function isPositiveInteger(value: unknown): value is number {
 
 ```ts
 import { concatBytes, utf8 } from './bytes';
+import { NOT_AN_ENCRYPTED_IMAGE } from './messages';
 
 /**
  * A minimal PNG reader and writer for 8-bit RGB pictures with text chunks.
@@ -1801,9 +1887,7 @@ export async function decodePng(file: Uint8Array): Promise<PngImage> {
       height = view.getUint32(data.byteOffset - file.byteOffset + 4);
       const [bitDepth, colorType, , , interlace] = data.subarray(8);
       if (bitDepth !== 8 || colorType !== COLOR_TYPE_RGB || interlace !== 0) {
-        throw new Error(
-          'This PNG is not an encrypted image from this lab, or another app re-saved it and changed the pixels.'
-        );
+        throw new Error(NOT_AN_ENCRYPTED_IMAGE);
       }
     } else if (type === 'tEXt') {
       const separator = data.indexOf(0);
@@ -2646,6 +2730,21 @@ export function CompareScreen() {
 
       {image && (
         <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,26rem)_1fr]">
+          {/* On phones the mode cards sit below the picture, so the switch is repeated above it. */}
+          <div className="grid grid-cols-3 gap-2 lg:hidden">
+            {AES_MODES.map(option => (
+              <button
+                key={option}
+                onClick={() => setMode(option)}
+                aria-pressed={mode === option}
+                className={`min-h-11 rounded-md border bg-surface text-sm font-semibold ${
+                  mode === option ? `${MODE_INFO[option].border} ${MODE_INFO[option].text}` : 'border-line text-muted'
+                }`}
+              >
+                {option}
+              </button>
+            ))}
+          </div>
           <WipeCompare
             original={image.pixels}
             encrypted={views[mode]?.bytes ?? null}
@@ -2794,7 +2893,7 @@ function formatPercent(ratio: number): string {
 ## src/screens/DecryptScreen.tsx
 
 ```tsx
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { DamageZoom } from '../components/DamageZoom';
 import { PassphraseField } from '../components/PassphraseField';
 import { PixelView } from '../components/PixelView';
@@ -2809,6 +2908,7 @@ import {
   type OpenSslExport,
   type TamperResult
 } from '../crypto';
+import { NOT_AN_ENCRYPTED_IMAGE } from '../crypto/messages';
 import { baseName, downloadBlob, pixelsToPng } from '../lib/image';
 import { useLab, type PackageFile } from '../state/LabContext';
 import { PackageContents } from './EncryptScreen';
@@ -2828,6 +2928,7 @@ export function DecryptScreen() {
     setFileError('');
     try {
       const bytes = new Uint8Array(await file.arrayBuffer());
+      if (file.type.startsWith('image/') && !isPng(bytes)) throw new Error(NOT_AN_ENCRYPTED_IMAGE);
       const json = isPng(bytes) ? await cryptoWorker.pngToPackage(bytes) : new TextDecoder().decode(bytes);
       setPackageFile({ fileName: file.name, json });
     } catch (problem) {
@@ -2842,6 +2943,7 @@ export function DecryptScreen() {
   useEffect(() => {
     setResult(null);
     setError('');
+    setPassphrase(packageFile?.passphrase ?? '');
   }, [packageFile]);
 
   async function decrypt(file: PackageFile) {
@@ -2885,6 +2987,9 @@ export function DecryptScreen() {
                 onChange={setPassphrase}
                 placeholder="From the sender"
               />
+              {packageFile.passphrase && passphrase === packageFile.passphrase && (
+                <p className="mt-1 text-xs text-muted">Filled in from the image you just encrypted.</p>
+              )}
             </div>
             <Button
               variant="primary"
@@ -3019,9 +3124,8 @@ function TamperTest({ file, passphrase, result }: ToolProps) {
   }[mode];
 
   return (
-    <Panel className="space-y-4">
+    <Collapsible title="Tamper test" summary="Flip one bit of the ciphertext and see what happens">
       <div className="max-w-2xl space-y-1">
-        <h2 className="text-xl font-semibold">Tamper test</h2>
         <p className="text-sm text-muted">
           ECB, CBC and CTR hide data but do not notice when it is changed. This flips a single bit in the middle of the
           ciphertext and tries again.
@@ -3057,7 +3161,7 @@ function TamperTest({ file, passphrase, result }: ToolProps) {
           </p>
         </div>
       )}
-    </Panel>
+    </Collapsible>
   );
 }
 
@@ -3070,9 +3174,8 @@ function OtherTools({ file, passphrase, result }: ToolProps) {
   const viewCommand = `python -c "from PIL import Image; Image.frombytes('RGB', (${image.width}, ${image.height}), open('pixels.rgb','rb').read()).save('recovered.png')"`;
 
   return (
-    <Panel className="space-y-5">
+    <Collapsible title="Decrypt it without this lab" summary="With Python or OpenSSL">
       <div className="max-w-2xl space-y-1">
-        <h2 className="text-xl font-semibold">Decrypt it without this lab</h2>
         <p className="text-sm text-muted">
           The file format is documented, and the ciphertext is standard AES. Two independent ways to open it:
         </p>
@@ -3114,7 +3217,25 @@ function OtherTools({ file, passphrase, result }: ToolProps) {
           </>
         )}
       </div>
-    </Panel>
+    </Collapsible>
+  );
+}
+
+/** A panel that starts closed, to keep the page short until the tool is wanted. */
+function Collapsible({ title, summary, children }: { title: string; summary: string; children: ReactNode }) {
+  return (
+    <details className="group rounded-lg border border-line bg-surface">
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-5">
+        <span>
+          <span className="block text-xl font-semibold">{title}</span>
+          <span className="block text-sm text-muted">{summary}</span>
+        </span>
+        <span className="text-2xl leading-none text-muted group-open:rotate-45" aria-hidden>
+          +
+        </span>
+      </summary>
+      <div className="space-y-4 px-5 pb-5">{children}</div>
+    </details>
   );
 }
 
@@ -3288,7 +3409,7 @@ export function EncryptScreen() {
           image={image}
           fileName={fileName}
           onDecrypt={() => {
-            setPackageFile({ fileName, json: result.packageJson });
+            setPackageFile({ fileName, json: result.packageJson, passphrase });
             goTo('decrypt');
           }}
         />
@@ -3489,7 +3610,7 @@ export function LearnScreen() {
             role="tab"
             aria-selected={mode === option}
             onClick={() => setMode(option)}
-            className={`rounded-md border px-4 py-2 text-sm font-semibold ${
+            className={`min-h-11 rounded-md border px-5 py-2 text-sm font-semibold ${
               mode === option
                 ? `${MODE_INFO[option].border} ${MODE_INFO[option].text} bg-surface`
                 : 'border-line text-muted hover:border-muted'
@@ -3603,6 +3724,8 @@ import { loadImageFromUrl, type LoadedImage } from '../lib/image';
 export interface PackageFile {
   fileName: string;
   json: string;
+  /** Set only when coming straight from the Encrypt screen, to save retyping. */
+  passphrase?: string;
 }
 
 export type Screen = 'compare' | 'encrypt' | 'decrypt' | 'learn';
@@ -3792,8 +3915,8 @@ def decrypt_payload(package: dict, data_key: bytes, ciphertext: bytes) -> bytes:
         if len(iv) != 16:
             raise ValueError("CTR initial counter must be 16 bytes")
         decryptor = Cipher(algorithms.AES(data_key), modes.CTR(iv)).decryptor()
-        # CryptoJS increments the low 32 bits of the counter. This full 128-bit
-        # big-endian counter implementation is equivalent until that word wraps.
+        # Standard 128-bit big-endian counter, the same as the web app
+        # (src/crypto/ctr-mode.ts), so every counter value decrypts correctly.
         return decryptor.update(ciphertext) + decryptor.finalize()
     raise ValueError(f"Unsupported mode: {mode_name}")
 
