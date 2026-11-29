@@ -122,8 +122,8 @@ def decrypt_payload(package: dict, data_key: bytes, ciphertext: bytes) -> bytes:
         if len(iv) != 16:
             raise ValueError("CTR initial counter must be 16 bytes")
         decryptor = Cipher(algorithms.AES(data_key), modes.CTR(iv)).decryptor()
-        # CryptoJS increments the low 32 bits of the counter. This full 128-bit
-        # big-endian counter implementation is equivalent until that word wraps.
+        # Standard 128-bit big-endian counter, the same as the web app
+        # (src/crypto/ctr-mode.ts), so every counter value decrypts correctly.
         return decryptor.update(ciphertext) + decryptor.finalize()
     raise ValueError(f"Unsupported mode: {mode_name}")
 
